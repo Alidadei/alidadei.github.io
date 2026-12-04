@@ -1,6 +1,6 @@
 import { Env, corsHeaders, isAllowedCorsOrigin, jsonResponse } from './utils';
 import { isAllowedFilePath, isAllowedImagePath, isAllowedPostPath } from './paths';
-import { handleLogin, handleCallback, handleLogout, handleGetUser } from './auth';
+import { handleLogin, handleCallback, handleLogout, handleGetUser, handlePasswordLogin } from './auth';
 import {
   handleListPosts,
   handleGetPost,
@@ -53,8 +53,11 @@ export default {
       if (path === '/api/auth/callback' && request.method === 'GET') {
         return handleCallback(request, env);
       }
+      if (path === '/api/auth/password' && request.method === 'POST') {
+        return wrapCors(() => handlePasswordLogin(request, env), request, env);
+      }
       if (path === '/api/auth/logout' && request.method === 'POST') {
-        return handleLogout(request, env);
+        return wrapCors(() => handleLogout(request, env), request, env);
       }
 
       // API routes (CORS-wrapped)

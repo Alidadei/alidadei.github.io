@@ -1,4 +1,8 @@
-import { Env, generateState, isAllowedUser, createSession, setSessionCookie, clearSessionCookie, jsonResponse, getSession } from './utils';
+import { Env, generateState, isAllowedUser, createSession, setSessionCookie, clearSessionCookie, jsonResponse, getSession, timingSafeEqualText } from './utils';
+
+const PASSWORD_SESSION_TTL = 30 * 24 * 60 * 60; // 30 days
+const FAIL_WINDOW_TTL = 600; // 10 minutes
+const MAX_FAILS = 8;
 
 const GITHUB_AUTHORIZE_URL = 'https://github.com/login/oauth/authorize';
 const GITHUB_TOKEN_URL = 'https://github.com/login/oauth/access_token';
@@ -100,7 +104,50 @@ export async function handleCallback(request: Request, env: Env): Promise<Respon
   });
 }
 
+export async function handlePasswordLogin(request: Request, env: Env): Promise<Response> {
+  if (!env.ADMIN_PASSWORD || !env.GITHUB_PAT) {
+    return jsonResponse({ error: '服务端未配置密码登录（缺少 ADMIN_PASSWORD 或 GITHUB_PAT）' }, 503);
+  }
+  let body: { password?: unknown };
+  try {
+    body = await request.json() as { password?: unknown };
+  } catch {
+    return jsonResponse({ error: '请求体格式错误' }, 400);
+  }
+  if (typeof body?.password !== 'string') {
+    return jsonResponse({ error: '请输入密码' }, 400);
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const failKey = `login_fail:${ip}`;
+  const failCount = Number((await env.SESSIONS.get(failKey)) || '0');
+  if (failCount >= MAX_FAILS) {
+    return jsonResponse({ error: '尝试次数过多，请 10 分钟后再试' }, 429);
+  }
+
+  const ok = await timingSafeEqualText(body.password, env.ADMIN_PASSWORD);
+  if (!ok) {
+    await env.SESSIONS.put(failKey, String(failCount + 1), { expirationTtl: FAIL_WINDOW_TTL });
+    return jsonResponse({ error: '密码错误' }, 401);
+  }
+
+  await env.SESSIONS.delete(failKey);
+  const sessionId = await createSession(env.SESSIONS, 0, env.GITHUB_PAT, {
+    ttlSeconds: PASSWORD_SESSION_TTL,
+    authMethod: 'password',
+  });
+  return jsonResponse({
+    ok: true,
+    session: sessionId,
+    user: { id: 0, login: env.REPO_OWNER },
+  });
+}
+
 export async function handleLogout(request: Request, env: Env): Promise<Response> {
+  const headerToken = request.headers.get('X-Session-Token');
+  if (headerToken) {
+    await env.SESSIONS.delete(`session:${headerToken}`);
+  }
   const session = await getSession(env.SESSIONS, request);
   if (session) {
     const cookie = request.headers.get('Cookie') || '';
@@ -123,6 +170,9 @@ export async function handleGetUser(request: Request, env: Env): Promise<Respons
   const session = await getSession(env.SESSIONS, request);
   if (!session) {
     return jsonResponse({ authenticated: false }, 401);
+  }
+  if (session.authMethod === 'password') {
+    return jsonResponse({ authenticated: true, user: { id: 0, login: env.REPO_OWNER } });
   }
 
   try {

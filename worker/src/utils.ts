@@ -8,6 +8,27 @@ export interface Env {
   REPO_NAME: string;
   BRANCH: string;
   SESSIONS: KVNamespace;
+  ADMIN_PASSWORD?: string;
+  GITHUB_PAT?: string;
+}
+
+export interface SessionData {
+  userId: number;
+  accessToken: string;
+  authMethod?: 'oauth' | 'password';
+}
+
+export async function timingSafeEqualText(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [ha, hb] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  const va = new Uint8Array(ha);
+  const vb = new Uint8Array(hb);
+  let diff = 0;
+  for (let i = 0; i < va.length; i++) diff |= va[i] ^ vb[i];
+  return diff === 0;
 }
 
 const SESSION_TTL = 8 * 60 * 60; // 8 hours
@@ -85,13 +106,19 @@ export function isAllowedUser(userId: number, allowedIds: string | undefined): b
   return allowedIds.split(',').map(Number).includes(userId);
 }
 
-export async function createSession(kv: KVNamespace, userId: number, accessToken: string): Promise<string> {
+export async function createSession(
+  kv: KVNamespace,
+  userId: number,
+  accessToken: string,
+  opts: { ttlSeconds?: number; authMethod?: 'oauth' | 'password' } = {},
+): Promise<string> {
   const sessionId = generateState();
-  await kv.put(`session:${sessionId}`, JSON.stringify({ userId, accessToken }), { expirationTtl: SESSION_TTL });
+  const data: SessionData = { userId, accessToken, authMethod: opts.authMethod ?? 'oauth' };
+  await kv.put(`session:${sessionId}`, JSON.stringify(data), { expirationTtl: opts.ttlSeconds ?? SESSION_TTL });
   return sessionId;
 }
 
-export async function getSession(kv: KVNamespace, request: Request): Promise<{ userId: number; accessToken: string } | null> {
+export async function getSession(kv: KVNamespace, request: Request): Promise<SessionData | null> {
   // Check X-Session-Token header first (for API calls from admin page)
   const headerToken = request.headers.get('X-Session-Token');
   if (headerToken) {

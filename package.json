@@ -14,7 +14,7 @@
     "thumbs": "node scripts/gen-portfolio-thumbs.mjs",
     "cms": "node scripts/cms.mjs",
     "review": "node scripts/review-post.mjs",
-    "check:cms": "node --experimental-strip-types --test tests/worker-base64.test.mjs tests/worker-path-guard.test.mjs tests/admin-post-meta.test.mjs && node --experimental-strip-types --test tests/worker-cors.test.mjs tests/worker-site-mode.test.mjs",
+    "check:cms": "node --experimental-strip-types --test tests/worker-base64.test.mjs tests/worker-path-guard.test.mjs tests/admin-post-meta.test.mjs && node --experimental-strip-types --test tests/worker-cors.test.mjs tests/worker-site-mode.test.mjs tests/worker-password-auth.test.mjs",
     "new-post": "node scripts/new-post.mjs",
     "favicon": "node scripts/set-favicon.mjs",
     "avatar": "node scripts/set-avatar.mjs",

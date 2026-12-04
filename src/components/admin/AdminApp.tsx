@@ -9,18 +9,26 @@ const API_BASE = typeof window !== 'undefined'
 
 let _sessionToken: string | null = null;
 
+function saveSessionToken(token: string) {
+  _sessionToken = token;
+  try { localStorage.setItem('cms_session_token', token); } catch {}
+  try { sessionStorage.setItem('cms_session_token', token); } catch {}
+}
+
 function getSessionToken(): string | null {
   if (_sessionToken) return _sessionToken;
   if (typeof window === 'undefined') return null;
   const hash = window.location.hash;
   const match = hash.match(/session=([a-f0-9]+)/);
   if (match) {
-    _sessionToken = match[1];
-    sessionStorage.setItem('cms_session_token', _sessionToken);
+    saveSessionToken(match[1]);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     return _sessionToken;
   }
-  _sessionToken = sessionStorage.getItem('cms_session_token');
+  try { _sessionToken = localStorage.getItem('cms_session_token'); } catch {}
+  if (!_sessionToken) {
+    try { _sessionToken = sessionStorage.getItem('cms_session_token'); } catch {}
+  }
   return _sessionToken;
 }
 
@@ -98,8 +106,37 @@ export default function AdminApp() {
     window.location.href = `${API_BASE}/api/auth/login`;
   };
 
+  const loginWithPassword = async (password: string): Promise<string | null> => {
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (res.ok && data.session) {
+        saveSessionToken(data.session);
+        try { localStorage.setItem('cms_owner_at', String(Date.now())); } catch {}
+        const editParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('edit') : null;
+        setState(s => ({
+          ...s,
+          authenticated: true,
+          user: data.user || { id: 0, login: 'admin' },
+          view: editParam ? 'editor' : s.view,
+          editingPath: editParam || s.editingPath,
+          error: null,
+        }));
+        return null;
+      }
+      return data.error || '登录失败';
+    } catch {
+      return '连接服务端失败，请检查网络或代理';
+    }
+  };
+
   const logout = async () => {
-    sessionStorage.removeItem('cms_session_token');
+    try { localStorage.removeItem('cms_session_token'); } catch {}
+    try { sessionStorage.removeItem('cms_session_token'); } catch {}
     _sessionToken = null;
     try { localStorage.removeItem('cms_owner_at'); } catch { /* 隐私模式忽略 */ }
     await apiFetch('/api/auth/logout', { method: 'POST' });
@@ -125,7 +162,7 @@ export default function AdminApp() {
   }
 
   if (!state.authenticated) {
-    return <LoginScreen onLogin={login} error={state.error} />;
+    return <LoginScreen onLogin={login} onPasswordLogin={loginWithPassword} error={state.error} />;
   }
 
   return (
@@ -227,28 +264,73 @@ function NavItem({ icon, label, active, onClick }: { icon: string; label: string
 }
 
 // ============= LoginScreen =============
-function LoginScreen({ onLogin, error }: { onLogin: () => void; error: string | null }) {
+function LoginScreen({
+  onLogin,
+  onPasswordLogin,
+  error,
+}: {
+  onLogin: () => void;
+  onPasswordLogin: (password: string) => Promise<string | null>;
+  error: string | null;
+}) {
   const urlError = typeof window !== 'undefined' ? new URL(window.location.href).searchParams.get('error') : null;
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setPwError(null);
+    const err = await onPasswordLogin(password);
+    if (err) setPwError(err);
+    setSubmitting(false);
+  };
+
+  const displayError = pwError || error;
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-md max-w-sm w-full text-center">
-        <h1 className="text-2xl font-bold mb-4 text-gray-900 dark:text-white">博客管理后台</h1>
+        <h1 className="text-2xl font-bold mb-5 text-gray-900 dark:text-white">博客管理后台</h1>
         {(urlError === 'unauthorized') && (
           <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded text-sm">
             你没有访问权限
           </div>
         )}
-        {error && (
+        {displayError && (
           <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded text-sm">
-            {error}
+            {displayError}
           </div>
         )}
+        <form onSubmit={handleSubmit} className="space-y-3 mb-5">
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="输入管理密码"
+            autoComplete="current-password"
+            className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full bg-blue-600 text-white px-6 py-2.5 rounded-lg hover:bg-blue-700 disabled:opacity-60 font-medium text-sm"
+          >
+            {submitting ? '登录中...' : '密码登录'}
+          </button>
+        </form>
+        <div className="flex items-center gap-3 mb-4 text-xs text-gray-400">
+          <span className="flex-1 h-px bg-gray-200 dark:bg-gray-700" />
+          <span>或</span>
+          <span className="flex-1 h-px bg-gray-200 dark:bg-gray-700" />
+        </div>
         <button
           onClick={onLogin}
-          className="w-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-6 py-3 rounded-lg hover:opacity-90 flex items-center justify-center gap-2 font-medium"
+          type="button"
+          className="w-full border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-6 py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center justify-center gap-2 text-sm"
         >
-          <svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           使用 GitHub 登录
         </button>
       </div>
