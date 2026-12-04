@@ -68,7 +68,7 @@ public\portfolio
 
 ### 关于页
 
-(中/英,含新闻、教育、实习、研究、获奖、技能)
+(中/英，纯粹个人随笔介绍，已移除履历板块)
 
 ```
 src\content\about
@@ -221,7 +221,9 @@ compress-posts 用法:
 
 | 命令            | 作用           | 说明                                                         |
 | --------------- | -------------- | ------------------------------------------------------------ |
-| npm run dev     | 本地开发服务器 | 启动后访问终端提示的 URL(通常 http://localhost:4321/ ),改代码热更新。会先打包 3D 背景、自动选择可用端口，并清除本站遗留的生产 SW/CSS 缓存 |
+| npm run dev:named | 本地命名域名开发 | 自动启动 portless HTTP 代理并映射到固定 `http://blog.localhost`（多机通用，代理不可用时自动回退动态端口）；开发模式自带「✍️ 编辑本文」「＋ 写新文章」开关并自动豁免锁站 |
+| npm run dev     | 本地开发服务器 | 启动后访问终端提示的 URL(通常 http://localhost:4321/ ),改代码热更新。会先打包 3D 背景、自动选择可用端口，并清除本站遗留的生产 SW/CSS 缓存，自动豁免锁站 |
+| npm run review -- <slug> | 博客批注审稿 | 按博客真实样式构建（含草稿）并注入可批注层到 `.review/`，供浏览器划线叫 Agent 直接改回 `.md` |
 | npm run sky-preview | 桌面天空全天预览 | 一键启动开发服务器和独立 Microsoft Edge，把首页一整天的天空配色压缩成约 2 分钟循环播放 |
 | npm run check:dev-cache | 开发缓存回归 | 验证 dev 只清除本站生产 Service Worker/缓存，并防止自动刷新死循环 |
 | npm run check:reading-progress | 阅读进度单测 | 验证正文起止、短文章与手机动态视觉视口的进度几何计算 |
@@ -268,7 +270,8 @@ npm run sky-preview
 
 | 我想做 | 用什么 |
 |--------|--------|
-| 写/改博客文章后实时看效果 | npm run dev |
+| 写/改博客文章、页面直接编辑或实时看效果 | npm run dev:named（固定 http://blog.localhost）或 npm run dev |
+| 用可批注 HTML 划线叫 Agent 改稿 | npm run review -- <slug>（或在本地写作页点「💬 批注叫 Agent 改」）|
 | 确认改动能构建、和线上一致 | npm run build,再 npm run preview |
 | 改分类名 / 标签 | npm run cms |
 | 改分类的网址(slug) | npm run cms,选「重命名 slug」 |
@@ -291,6 +294,7 @@ npm run sky-preview
 - 端口被占:dev 和 preview 从 4321 开始探测可用端口并自动换端口,看终端输出的实际地址；也可用 `npm run dev -- --port 4330` 指定端口。
 - `localhost` 与 `127.0.0.1` 都表示本机: `127.0.0.1` 强制使用 IPv4 回环地址; `localhost` 是主机名,Windows 可能优先解析到 IPv6 回环地址 `::1`。如果 `localhost` 打不开但 `127.0.0.1` 能打开,通常是 IPv6 监听异常,可改用 `http://127.0.0.1:实际端口/`。
 - preview 前要先 build:preview 只服务 dist/,没构建过会看不到新改动。
+- **锁站状态下用 `npm run preview`**：`npm run preview` 完全可用，只是它会真实模拟线上访客视角。当 `public/site-mode.json` 为 `{"hidden":true}` 时，未认证浏览器访问会被守卫锁在首页 07 星球（底部显示「· 内容整理中 ·」）。想在 preview 里看全站，在浏览器 `F12` 控制台运行 `localStorage.setItem('cms_owner_at', Date.now())` 后刷新即可（或者日常改内容直接用 `npm run dev:named` / `npm run dev`，开发模式自动豁免锁站）。
 - build 会改 public/:three-bg.js、quotes.json、images/thumbs/ 是构建产物(images/thumbs 已 gitignore),不用手动管。
 - 每一次调试完后释放端口:在终端按 Ctrl+C。
 
