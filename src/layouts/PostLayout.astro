@@ -76,7 +76,8 @@ const { title, description, date, tags = [], image, categories = [], lang = 'zh'
             <a
               id="owner-edit-link"
               href={`/${lang}/admin/?edit=${encodeURIComponent(sourcePath)}`}
-              class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full border border-accent/40 text-accent hover:bg-accent hover:text-white transition-colors"
+              style="display: none;"
+              class="items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full border border-accent/40 text-accent hover:bg-accent hover:text-white transition-colors"
             >
               ✍️ {lang === 'zh' ? '编辑本文' : 'Edit'}
             </a>
@@ -491,7 +492,7 @@ const { title, description, date, tags = [], image, categories = [], lang = 'zh'
     function initOwnerEdit() {
       const el = document.getElementById('owner-edit-link');
       if (el && (localStorage.getItem('cms_owner_at') || location.hash === '#edit')) {
-        el.classList.remove('hidden');
+        el.style.display = 'inline-flex';
       }
     }
     document.addEventListener('astro:page-load', initOwnerEdit);
