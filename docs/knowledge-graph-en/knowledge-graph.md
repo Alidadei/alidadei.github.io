@@ -63,8 +63,7 @@
 /rss.xml                    RSS 订阅源
 
 /[lang]/                    首页 (SunArc天空+3D背景+最新文章)
-/[lang]/about/              关于我 (双栏布局;内容由 content/about/*.md 维护;含AwardWall彩蛋)
-/[lang]/cv/                 简历 (折叠面板，旧版保留)
+/[lang]/about/              关于我 (双栏居中宽版; 纯粹随笔介绍, content/about/*.md 维护)
 /[lang]/projects/           项目展示
 /[lang]/links/              友链 (玻璃质感卡片网格,数据驱动 friends.json)
 /[lang]/blog/               博客列表 (时间线 + 分类 + 搜索)
@@ -697,6 +696,15 @@ Harry Yu (logo, 左上, Caveat手写体, 棕色#8d6e63, 2rem)   右移2px对齐
 > - **测试**: `npm run check:cms`(base64 编解码/路径白名单/frontmatter 行级处理/CORS/站点开关接口 共 28 项)。
 > - **上线记录**: 站点开关 v1(9efac31) 2026-09-08 上线;同日 v3 双通道(d185b76) 修复 workers.dev 国内被墙导致直连访客锁不到的问题,已线上验证。
 > - **用法**: docs/quick-commands.md「在线管理后台」小节。
+
+---
+
+## 18. 本地写作工作室 & 批注协同 & 命名启动 (2026-12-04)
+- **去求职化瘦身**：已移除 `/[lang]/cv/`、`AwardWall`、`InteractiveResume`、`Timeline` 与证书图片，`about` 仅保留个人随笔介绍并居中加宽。
+- **`npm run dev:named`** (`scripts/dev-named.mjs`)：跨机器自动拉起 `portless` HTTP 代理并映射到 `http://blog.localhost`（不可用时自动回退动态端口）；`scripts/run-astro.mjs` 读取 `PORT`。
+- **`/__write/` 本地写作工作室** (`scripts/write-studio-plugin.mjs` + `scripts/write-studio/`)：仅 `astro dev` 生效，Vditor IR、粘贴截图落盘 `public/images/posts/`、右侧目录整节移动、顶部「💬 批注叫 Agent 改」触发审稿并自动映射 `http://blog-review.localhost`。
+- **`npm run review -- <slug>`** (`scripts/review-post.mjs`)：Astro 真实构建（含草稿）+ `annotatable inject/regen` 保留博客样式到 `.review/`（已 gitignore）；配套 `.claude/skills/blog-review/SKILL.md`。
+- **站长直达编辑**：线上文章页对持有 `localStorage.cms_owner_at` 的站长浏览器（或 `#edit`）显示「✍️ 编辑本文」，跳转 `/[lang]/admin/?edit=<path>` 直开 `AdminApp` 编辑器。
 
 ---
 

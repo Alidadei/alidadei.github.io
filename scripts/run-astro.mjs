@@ -16,7 +16,7 @@ const args = [mode, ...userArgs];
 const hasPortArg = userArgs.some((arg) => arg === '--port' || arg.startsWith('--port='));
 
 if (!hasPortArg) {
-  const preferredPort = parsePort(process.env.ASTRO_PORT) ?? 4321;
+  const preferredPort = parsePort(process.env.ASTRO_PORT || process.env.PORT) ?? 4321;
   const port = await findAvailablePort(preferredPort);
 
   if (port !== preferredPort) {

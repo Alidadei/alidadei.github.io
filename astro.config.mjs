@@ -8,6 +8,7 @@ import rehypeKatex from 'rehype-katex';
 import remarkCjkFriendlyStrong from './src/plugins/remark-cjk-friendly-strong.mjs';
 import remarkPublicImagePaths from './src/plugins/remark-public-image-paths.mjs';
 import shikiTextDiagram from './src/plugins/shiki-text-diagram.mjs';
+import writeStudioPlugin from './scripts/write-studio-plugin.mjs';
 import redirects from './src/data/redirects.json' with { type: 'json' };
 
 export default defineConfig({
@@ -37,7 +38,7 @@ export default defineConfig({
     }),
   ],
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), writeStudioPlugin()],
   },
   i18n: {
     defaultLocale: 'zh',

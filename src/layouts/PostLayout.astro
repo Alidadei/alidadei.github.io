@@ -13,9 +13,11 @@ interface Props {
   image?: string;
   categories?: string[];
   lang?: Lang;
+  slug?: string;
+  sourcePath?: string;
 }
 
-const { title, description, date, tags = [], image, categories = [], lang = 'zh' } = Astro.props;
+const { title, description, date, tags = [], image, categories = [], lang = 'zh', slug, sourcePath } = Astro.props;
 ---
 
 <BaseLayout title={title} description={description} image={image}>
@@ -61,6 +63,23 @@ const { title, description, date, tags = [], image, categories = [], lang = 'zh'
                 <span class="tag-chip">{tag}</span>
               ))}
             </div>
+          )}
+          {import.meta.env.DEV && slug && (
+            <a
+              href={`/__write/?lang=${lang}&slug=${encodeURIComponent(slug)}`}
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full border border-accent/40 text-accent hover:bg-accent hover:text-white transition-colors"
+            >
+              ✍️ {lang === 'zh' ? '编辑本文' : 'Edit'}
+            </a>
+          )}
+          {!import.meta.env.DEV && sourcePath && (
+            <a
+              id="owner-edit-link"
+              href={`/${lang}/admin/?edit=${encodeURIComponent(sourcePath)}`}
+              class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full border border-accent/40 text-accent hover:bg-accent hover:text-white transition-colors"
+            >
+              ✍️ {lang === 'zh' ? '编辑本文' : 'Edit'}
+            </a>
           )}
         </div>
       </header>
@@ -468,6 +487,15 @@ const { title, description, date, tags = [], image, categories = [], lang = 'zh'
       updateActiveHeading();
       updateReadingProgress();
     }
+
+    function initOwnerEdit() {
+      const el = document.getElementById('owner-edit-link');
+      if (el && (localStorage.getItem('cms_owner_at') || location.hash === '#edit')) {
+        el.classList.remove('hidden');
+      }
+    }
+    document.addEventListener('astro:page-load', initOwnerEdit);
+    initOwnerEdit();
 
     // Run on page load and after Astro page transitions
     document.addEventListener('astro:page-load', initTOC);

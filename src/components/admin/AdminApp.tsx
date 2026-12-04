@@ -76,7 +76,14 @@ export default function AdminApp() {
       if (data.authenticated) {
         // 站点守卫脚本读本标记判定「站长浏览器」,锁站时豁免
         try { localStorage.setItem('cms_owner_at', String(Date.now())); } catch { /* 隐私模式忽略 */ }
-        setState(s => ({ ...s, authenticated: true, user: data.user }));
+        const editParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('edit') : null;
+        setState(s => ({
+          ...s,
+          authenticated: true,
+          user: data.user,
+          view: editParam ? 'editor' : s.view,
+          editingPath: editParam || s.editingPath,
+        }));
       } else {
         setState(s => ({ ...s, authenticated: false }));
       }

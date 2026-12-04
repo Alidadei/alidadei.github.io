@@ -14,7 +14,7 @@ export function getStaticPaths() {
 const { lang } = Astro.params as { lang: Lang };
 const t = getUI.bind(null, lang as Lang);
 
-const allPosts = await getCollection('posts', ({ data }) => data.lang === lang && !data.draft);
+const allPosts = await getCollection('posts', ({ data }) => data.lang === lang && (import.meta.env.DEV || !data.draft));
 const posts = allPosts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
 // Enrich posts with categories
@@ -96,6 +96,14 @@ const knowledgeTree = buildKTree(knowledgeData as any[], '');
       />
     </div>
     <p id="search-count" class="text-xs text-text-muted hidden"></p>
+    {import.meta.env.DEV && (
+      <a
+        href={`/__write/?new=1&lang=${lang}`}
+        class="px-3 py-1 text-xs font-medium rounded-full border border-accent/40 text-accent hover:bg-accent hover:text-white transition-colors"
+      >
+        ＋ {lang === 'zh' ? '写新文章' : 'New Post'}
+      </a>
+    )}
     <!-- View toggle: timeline / knowledge tree -->
     <div class="view-toggle flex items-center gap-1 ml-auto bg-bg-secondary rounded-full p-0.5">
       <button id="view-timeline" class="view-btn active">{lang === 'zh' ? '时间线' : 'Timeline'}</button>
