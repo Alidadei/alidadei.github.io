@@ -2,8 +2,8 @@ export const siteConfig = {
   name: 'Harry Yu',
   title: 'About Harry Yu',
   description: {
-    zh: 'Harry Yu 的个人网站',
-    en: "Harry Yu's personal website",
+    zh: 'Harry Yu 的个人博客与实验场',
+    en: "Harry Yu's personal blog & playground",
   },
   url: 'https://alidadei.github.io',
   author: {

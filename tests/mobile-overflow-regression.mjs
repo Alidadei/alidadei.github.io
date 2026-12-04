@@ -757,7 +757,7 @@ function inspectSyntheticFixture() {
 async function discoverRoutes(baseUrl) {
   const seeds = [];
   for (const lang of ['zh', 'en']) {
-    for (const path of ['/', '/about/', '/admin/', '/blog/', '/cv/', '/links/', '/projects/']) {
+    for (const path of ['/', '/about/', '/admin/', '/blog/', '/links/', '/projects/']) {
       seeds.push('/' + lang + path);
     }
   }

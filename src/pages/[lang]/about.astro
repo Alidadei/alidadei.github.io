@@ -2,7 +2,6 @@
 import PageLayout from '../../layouts/PageLayout.astro';
 import { type Lang, siteConfig } from '../../data/site';
 import { getCollection, render } from 'astro:content';
-import AwardWall from '../../components/ui/AwardWall.tsx';
 
 export function getStaticPaths() {
   return [{ params: { lang: 'zh' } }, { params: { lang: 'en' } }];
@@ -14,7 +13,6 @@ const { lang } = Astro.params as { lang: Lang };
 const entries = await getCollection('about', ({ data }) => data.lang === lang);
 const entry = entries[0];
 const { Content } = await render(entry);
-const d = entry.data;
 ---
 
 <PageLayout title={lang === 'zh' ? '关于我' : 'About Me'}>
@@ -89,7 +87,7 @@ const d = entry.data;
     </aside>
 
     <!-- ═══ 右栏:主要内容 ═══ -->
-    <div class="flex-1 min-w-0 max-w-3xl">
+    <div class="flex-1 min-w-0 max-w-[820px]">
       <h1 class="text-2xl md:text-3xl font-bold text-primary mb-10">
         {lang === 'zh' ? '关于我' : 'About Me'}
       </h1>
@@ -99,127 +97,6 @@ const d = entry.data;
         <Content />
       </section>
 
-      <!-- News -->
-      {d.news.length > 0 && (
-        <section class="mb-12">
-          <h2 class="text-xl md:text-2xl font-bold text-primary mb-6 pb-2 about-section-heading">
-            {lang === 'zh' ? '近期动态' : 'News'}
-          </h2>
-          <div class="space-y-3">
-            {d.news.map((item) => (
-              <div class="flex gap-3 sm:gap-4 items-baseline py-2 flex-wrap">
-                <span class="shrink-0 text-sm text-text-muted font-mono w-36 sm:w-44 whitespace-nowrap text-left">{item.date}</span>
-                <span class="text-text-secondary">{item.text}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <!-- Education -->
-      {d.education.length > 0 && (
-        <section class="mb-12">
-          <h2 class="text-xl md:text-2xl font-bold text-primary mb-6 pb-2 about-section-heading">
-            {lang === 'zh' ? '教育经历' : 'Education'}
-          </h2>
-          <div class="space-y-6">
-            {d.education.map((e) => (
-              <div>
-                <div class="flex items-baseline justify-between flex-wrap gap-2">
-                  <h3 class="font-bold text-lg text-primary">{e.school}</h3>
-                  <span class="text-sm text-text-muted whitespace-nowrap">{e.period}</span>
-                </div>
-                <p class="text-text-secondary mt-1">{e.degree}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <!-- Internship -->
-      {d.internship.length > 0 && (
-        <section class="mb-12">
-          <h2 class="text-xl md:text-2xl font-bold text-primary mb-6 pb-2 about-section-heading">
-            {lang === 'zh' ? '实习经历' : 'Internship'}
-          </h2>
-          <div class="space-y-6">
-            {d.internship.map((i) => (
-              <div>
-                <div class="flex items-baseline justify-between flex-wrap gap-2">
-                  <h3 class="font-bold text-lg text-primary">{i.company}</h3>
-                  <span class="text-sm text-text-muted whitespace-nowrap">{i.period}</span>
-                </div>
-                <p class="text-text-secondary mt-2">{i.description}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <!-- Research / Projects -->
-      {d.research.length > 0 && (
-        <section class="mb-12">
-          <h2 class="text-xl md:text-2xl font-bold text-primary mb-6 pb-2 about-section-heading">
-            {lang === 'zh' ? '研究 & 项目' : 'Research & Projects'}
-          </h2>
-          <div class="space-y-8">
-            {d.research.map((r) => (
-              <div>
-                <div class="flex items-baseline justify-between flex-wrap gap-2">
-                  <h3 class="font-bold text-lg text-primary">{r.title}</h3>
-                  {r.role && <span class="text-sm text-text-muted whitespace-nowrap">{r.role}</span>}
-                </div>
-                {r.period && <p class="text-sm text-text-muted mb-2">{r.period}</p>}
-                <p class="text-text-secondary">{r.description}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <!-- Awards -->
-      {d.awards.length > 0 && (
-        <section class="mb-12">
-          <h2 class="text-xl md:text-2xl font-bold text-primary mb-6 pb-2 about-section-heading">
-            {lang === 'zh' ? '获奖荣誉' : 'Awards & Honors'}
-          </h2>
-          <div class="space-y-3">
-            {d.awards.map((award) => (
-              <div class="flex items-center gap-3 p-3 rounded-lg border border-border">
-                <span class="text-lg">🎖</span>
-                <div>
-                  <p class="font-medium text-primary">{award.title}</p>
-                  {award.desc && <p class="text-sm text-text-muted">{award.desc}</p>}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <!-- Skills -->
-      {d.skills.length > 0 && (
-        <section class="mb-12">
-          <h2 class="text-xl md:text-2xl font-bold text-primary mb-6 pb-2 about-section-heading">
-            {lang === 'zh' ? '专业技能' : 'Skills'}
-          </h2>
-          <div class="grid sm:grid-cols-2 gap-4">
-            {d.skills.map((group) => (
-              <div class="p-4 rounded-lg bg-bg-secondary">
-                <h3 class="font-semibold text-primary mb-3">{group.name}</h3>
-                <div class="flex flex-wrap gap-2">
-                  {group.items.map((s) => (
-                    <span class="px-2 py-1 text-sm rounded bg-bg-tertiary text-text-secondary">{s}</span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <!-- Award wall easter egg -->
-      <AwardWall client:load lang={lang} />
     </div>
 
   </div>
