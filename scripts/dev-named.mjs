@@ -14,8 +14,8 @@ function runSync(cmd) {
 }
 
 let usePortless = false;
-const doc = runSync(`${portlessCmd} list`);
-if (doc.status === 0 && !/Proxy is not running/i.test(doc.stdout + doc.stderr)) {
+const doc = runSync(`${portlessCmd} doctor`);
+if (/Proxy is responding/i.test(doc.stdout + doc.stderr)) {
   usePortless = true;
 } else {
   const start = runSync(`${portlessCmd} proxy start --no-tls`);
@@ -23,6 +23,8 @@ if (doc.status === 0 && !/Proxy is not running/i.test(doc.stdout + doc.stderr)) 
   else console.warn('⚠ portless 代理未启动，回退到普通 npm run dev（动态端口）');
 }
 
-const cmd = usePortless ? `${portlessCmd} blog npm run dev` : 'npm run dev';
+if (usePortless) runSync(`${portlessCmd} prune`);
+
+const cmd = usePortless ? `${portlessCmd} blog --force npm run dev` : 'npm run dev';
 const child = spawn(cmd, { cwd: ROOT, shell: true, stdio: 'inherit' });
 child.once('exit', (code) => process.exit(code ?? 0));
