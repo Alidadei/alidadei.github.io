@@ -7,6 +7,7 @@ link: "/portfolio/causalresearch.html"
 categories: ["研究"]
 status: "Experiment"
 year: "2026.03"
+draft: true
 ---
 
 [GitHub Repository](https://github.com/Alidadei/CausalResearch)

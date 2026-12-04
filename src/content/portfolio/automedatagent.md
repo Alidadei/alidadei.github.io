@@ -7,6 +7,7 @@ link: "/portfolio/automedatagent.html"
 categories: ["研究"]
 status: "Experiment"
 year: "2026.5"
+draft: true
 ---
 
 [GitHub Repository](https://github.com/Alidadei/AutoMedatAGENT)

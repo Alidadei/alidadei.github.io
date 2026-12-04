@@ -7,6 +7,7 @@ link: "/portfolio/awesome-git-autosync.html"
 categories: ["个人实践"]
 status: "自动化小工具"
 year: "2026.02"
+draft: true
 ---
 
 [GitHub Repository](https://github.com/Alidadei/Awesome-Git-Autosync)

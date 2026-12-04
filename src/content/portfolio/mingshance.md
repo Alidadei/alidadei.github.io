@@ -7,6 +7,7 @@ link: "/portfolio/mingshance.html"
 categories: ["个人实践"]
 status: "闲暇vibe的玩具"
 year: "2026.08"
+draft: true
 ---
 
 [在线体验](https://alidadei.github.io/MingShanCe/) | [GitHub Repository](https://github.com/Alidadei/MingShanCe)

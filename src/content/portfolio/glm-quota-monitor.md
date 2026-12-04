@@ -7,6 +7,7 @@ link: "/portfolio/glm-quota-monitor.html"
 categories: ["个人实践"]
 status: "token工具"
 year: "2026.4"
+draft: true
 ---
 
 [GitHub Repository](https://github.com/Ngaizean/glm-quota-monitor)

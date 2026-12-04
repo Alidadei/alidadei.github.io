@@ -7,6 +7,7 @@ link: "/portfolio/music-signal-analysis.html"
 categories: ["个人实践"]
 status: "个人爱好"
 year: "2025.12"
+draft: true
 ---
 
 [GitHub Repository](https://github.com/Alidadei/Music_signal_analysis) | [Live Demo (Hugging Face Spaces)](https://huggingface.co/spaces/LunarStar6564168/music-signal-analysis)

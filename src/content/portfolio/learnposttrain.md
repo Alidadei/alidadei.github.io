@@ -7,6 +7,7 @@ link: "/portfolio/learnposttrain.html"
 categories: ["研究"]
 status: "算法实验"
 year: "2026.6"
+draft: true
 ---
 
 [GitHub Repository](https://github.com/Alidadei/LearnPostTrain)
