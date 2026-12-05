@@ -372,6 +372,7 @@ const TRAVEL_BASE = 888;
         bg3d.src = '/3d-background.html?v=202606131954';
         bg3d.addEventListener('load', () => {
           bg3d.style.opacity = '1';
+          try { bg3d.contentWindow?.postMessage({ type: 'planet-enter' }, window.location.origin); } catch {}
           // 抵达 07 星球:光年归 0,2D 加载元素(星空/每日一句/光年文字/hero 按钮)淡出
           arrived = true;
           if (lyEl) lyEl.textContent = '0';

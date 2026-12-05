@@ -23,7 +23,7 @@ bgCtx.fillStyle = grad; bgCtx.fillRect(0, 0, 2, 512);
 scene.background = new THREE.CanvasTexture(bgCanvas);
 
 // ── Camera ──
-const camera = new THREE.PerspectiveCamera(45, W / H, 1, 2000);
+const camera = new THREE.PerspectiveCamera(45, W / H, 1, 3000);
 camera.position.set(0, 50, 350); camera.lookAt(0, 30, 0);
 
 // ── Renderer ──
@@ -328,14 +328,58 @@ composer.addPass(outlinePass);
 applyTimeBrightness();
 setInterval(applyTimeBrightness, 60000);
 
-// ── Mouse Drag Orbit ──
+// ── Mouse Drag Orbit & Far-to-Near Entrance ──
 let isDragging = false, prevMX = 0, prevMY = 0;
-let orbitH = 0, orbitH_target = 0;
-let orbitV = 0.35, orbitV_target = 0.35;
+const TARGET_ORBIT_H = 0;
+const TARGET_ORBIT_V = 0.35;
 const ORBIT_CENTER = new THREE.Vector3(20, 35, 0);
 const ORBIT_RADIUS = _mobile ? 480 : 350;
 
-container.addEventListener('mousedown', (e) => { isDragging = true; prevMX = e.clientX; prevMY = e.clientY; });
+const prefersReducedMotion = typeof window.matchMedia === 'function'
+  && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const INTRO_DURATION_MS = 2600;
+const INTRO_START_RADIUS = ORBIT_RADIUS * (_mobile ? 2.4 : 2.7);
+const INTRO_START_H = -0.42;
+const INTRO_START_V = 0.58;
+
+let introActive = !prefersReducedMotion;
+let introStartTime: number | null = null;
+let currentRadius = introActive ? INTRO_START_RADIUS : ORBIT_RADIUS;
+let orbitH = introActive ? INTRO_START_H : TARGET_ORBIT_H;
+let orbitH_target = TARGET_ORBIT_H;
+let orbitV = introActive ? INTRO_START_V : TARGET_ORBIT_V;
+let orbitV_target = TARGET_ORBIT_V;
+
+function startIntro() {
+  if (!introActive || introStartTime !== null) return;
+  introStartTime = performance.now();
+}
+function cancelIntro() {
+  if (!introActive) return;
+  introActive = false;
+  orbitH_target = orbitH;
+  orbitV_target = orbitV;
+}
+
+if (introActive) {
+  if (window.self === window.top) {
+    startIntro();
+  } else {
+    window.addEventListener('message', (e) => {
+      if (e.origin === window.location.origin && e.data?.type === 'planet-enter') {
+        startIntro();
+      }
+    });
+    // Fallback if embedded without parent postMessage
+    if (document.readyState === 'complete') {
+      setTimeout(startIntro, 50);
+    } else {
+      window.addEventListener('load', () => setTimeout(startIntro, 50), { once: true });
+    }
+  }
+}
+
+container.addEventListener('mousedown', (e) => { cancelIntro(); isDragging = true; prevMX = e.clientX; prevMY = e.clientY; });
 window.addEventListener('mousemove', (e) => {
   if (isDragging) {
     orbitH_target -= (e.clientX - prevMX) * 0.005;
@@ -345,7 +389,7 @@ window.addEventListener('mousemove', (e) => {
   }
 });
 window.addEventListener('mouseup', () => { isDragging = false; });
-container.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { isDragging = true; prevMX = e.touches[0].clientX; prevMY = e.touches[0].clientY; } });
+container.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { cancelIntro(); isDragging = true; prevMX = e.touches[0].clientX; prevMY = e.touches[0].clientY; } });
 window.addEventListener('touchmove', (e) => {
   if (isDragging && e.touches.length === 1) {
     orbitH_target -= (e.touches[0].clientX - prevMX) * 0.005;
@@ -358,7 +402,10 @@ window.addEventListener('touchend', () => { isDragging = false; });
 
 // ── Keyboard (WASD) ──
 const keys = {};
-window.addEventListener('keydown', e => { keys[e.key] = true; });
+window.addEventListener('keydown', e => {
+  if (['w', 'a', 's', 'd'].includes(e.key.toLowerCase())) cancelIntro();
+  keys[e.key] = true;
+});
 window.addEventListener('keyup', e => { keys[e.key] = false; });
 
 // ── Animation ──
@@ -370,19 +417,38 @@ function animate() {
   requestAnimationFrame(animate);
   const t = clock.getElapsedTime();
 
-  if (keys['a'] || keys['A']) orbitH_target -= 0.02;
-  if (keys['d'] || keys['D']) orbitH_target += 0.02;
-  if (keys['w'] || keys['W']) orbitV_target -= 0.012;
-  if (keys['s'] || keys['S']) orbitV_target += 0.012;
-  orbitV_target = Math.max(0.05, Math.min(0.7, orbitV_target));
+  if (introActive) {
+    if (introStartTime !== null) {
+      const p = Math.min(1, (performance.now() - introStartTime) / INTRO_DURATION_MS);
+      const ease = 1 - Math.pow(1 - p, 4); // ease-out quartic
+      currentRadius = INTRO_START_RADIUS + (ORBIT_RADIUS - INTRO_START_RADIUS) * ease;
+      orbitH = INTRO_START_H + (TARGET_ORBIT_H - INTRO_START_H) * ease;
+      orbitV = INTRO_START_V + (TARGET_ORBIT_V - INTRO_START_V) * ease;
+      if (p >= 1) {
+        introActive = false;
+        currentRadius = ORBIT_RADIUS;
+        orbitH = TARGET_ORBIT_H;
+        orbitH_target = TARGET_ORBIT_H;
+        orbitV = TARGET_ORBIT_V;
+        orbitV_target = TARGET_ORBIT_V;
+      }
+    }
+  } else {
+    if (keys['a'] || keys['A']) orbitH_target -= 0.02;
+    if (keys['d'] || keys['D']) orbitH_target += 0.02;
+    if (keys['w'] || keys['W']) orbitV_target -= 0.012;
+    if (keys['s'] || keys['S']) orbitV_target += 0.012;
+    orbitV_target = Math.max(0.05, Math.min(0.7, orbitV_target));
 
-  orbitH += (orbitH_target - orbitH) * 0.1;
-  orbitV += (orbitV_target - orbitV) * 0.1;
+    orbitH += (orbitH_target - orbitH) * 0.1;
+    orbitV += (orbitV_target - orbitV) * 0.1;
+    currentRadius += (ORBIT_RADIUS - currentRadius) * 0.08;
+  }
 
   const yAngle = orbitV * Math.PI * 0.5;
-  camera.position.x = ORBIT_CENTER.x + Math.sin(orbitH) * Math.cos(yAngle) * ORBIT_RADIUS;
-  camera.position.z = ORBIT_CENTER.z + Math.cos(orbitH) * Math.cos(yAngle) * ORBIT_RADIUS;
-  camera.position.y = ORBIT_CENTER.y + Math.sin(yAngle) * ORBIT_RADIUS;
+  camera.position.x = ORBIT_CENTER.x + Math.sin(orbitH) * Math.cos(yAngle) * currentRadius;
+  camera.position.z = ORBIT_CENTER.z + Math.cos(orbitH) * Math.cos(yAngle) * currentRadius;
+  camera.position.y = ORBIT_CENTER.y + Math.sin(yAngle) * currentRadius;
   camera.lookAt(ORBIT_CENTER);
 
   for (const puff of canopyPuffs) puff.position.y = puff.userData.baseY + Math.sin(t * puff.userData.speed + puff.userData.amp) * puff.userData.amp;
