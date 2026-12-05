@@ -2,6 +2,14 @@
 /* Tailwind 只扫描源码，避免 docs/answers 中的普通文本被误判成类名或 CSS 变量。 */
 @source "../";
 
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/caveat-700.woff2') format('woff2');
+}
+
 /* 温暖米色配色方案 */
 @theme {
   --color-primary: #5b4636;

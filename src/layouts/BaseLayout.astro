@@ -51,9 +51,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="/favicon.png?v=6" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/fonts/caveat-700.woff2" as="font" type="font/woff2" crossorigin />
     {noindex && <meta name="robots" content="noindex" />}
 
     <!-- 对外「一键隐藏」守卫:锁站时非首页跳回首页,首页只保留星空与每日一句。

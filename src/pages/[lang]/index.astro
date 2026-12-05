@@ -15,7 +15,7 @@ const allPosts = await getCollection('posts', ({ data }) => data.lang === lang &
 const latestPost = allPosts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime())[0];
 
 // 光年进度基数(2D 阶段「星际航行」叙事;与末尾 <script> 内 TRAVEL_BASE 保持一致)
-const TRAVEL_BASE = 888;
+const TRAVEL_BASE = 101;
 ---
 
 <PageLayout title={lang === 'zh' ? '首页' : 'Home'} homeBg={true}>
@@ -349,7 +349,7 @@ const TRAVEL_BASE = 888;
     })();
 
     // ── 光年进度模拟:立即启动,不等 3D ──
-    const TRAVEL_BASE = 888;            // 光年基数(与 frontmatter 的 TRAVEL_BASE 保持一致)
+    const TRAVEL_BASE = 101;            // 光年基数(与 frontmatter 的 TRAVEL_BASE 保持一致)
     const lyEl = document.getElementById('travel-ly');
     const travelOverlay = document.querySelector('.travel-overlay');
     let arrived = false;
@@ -373,7 +373,7 @@ const TRAVEL_BASE = 888;
         bg3d.addEventListener('load', () => {
           bg3d.style.opacity = '1';
           try { bg3d.contentWindow?.postMessage({ type: 'planet-enter' }, window.location.origin); } catch {}
-          // 抵达 07 星球:光年归 0,2D 加载元素(星空/每日一句/光年文字/hero 按钮)淡出
+          // 抵达 TOI-700 d:光年归 0,2D 加载元素(星空/每日一句/光年文字/hero 按钮)淡出
           arrived = true;
           if (lyEl) lyEl.textContent = '0';
           if (travelOverlay) travelOverlay.style.opacity = '0';
@@ -396,7 +396,7 @@ const TRAVEL_BASE = 888;
     <!-- 中心 overlay:光年进度 + hero 按钮(3D 抵达后整体淡出) -->
     <div class="travel-overlay" style="position:fixed; top:34%; left:0; right:0; text-align:center; z-index:1; pointer-events:none; opacity:1; transition:opacity 1s ease;">
       <p style="margin:0; font-family:serif; letter-spacing:0.12em; font-size:clamp(15px,2.6vw,22px); color:rgba(220,225,230,0.82); text-shadow:0 1px 8px rgba(0,0,0,0.5);">
-        {lang === 'zh' ? '距离 07 星球还有 ' : 'Light-years to Planet 07: '}<span id="travel-ly" style="font-family:ui-monospace,monospace; color:rgba(255,240,200,0.95);">{TRAVEL_BASE}</span>{lang === 'zh' ? ' 光年' : ''}
+        {lang === 'zh' ? '距离 TOI-700 d 还有 ' : 'Light-years to TOI-700 d: '}<span id="travel-ly" style="font-family:ui-monospace,monospace; color:rgba(255,240,200,0.95);">{TRAVEL_BASE}</span>{lang === 'zh' ? ' 光年' : ''}
       </p>
       <a
         href={`/${lang}/about/`}
@@ -413,13 +413,13 @@ const TRAVEL_BASE = 888;
     <!-- SunArc 完整保留(2D 天空/太阳/星星/月亮 + 干支打字机),整体在 3D 之后淡入 -->
     <SunArc client:idle lang={lang} />
 
-    <!-- Spacer — enough room for daily quote on mobile -->
-    <div class="h-64 md:h-72 lg:h-52"></div>
+    <!-- Spacer — place Recent Post cleanly below .daily-quote (bottom: 34%) while keeping it inside the first screen -->
+    <div class="h-[calc(73vh-6rem)] min-h-[220px]"></div>
 
     <!-- Recent Post -->
     {latestPost && (
-      <section class="pt-12 md:pt-12 pb-20 md:pb-32 max-w-2xl mx-auto px-4 pointer-events-auto">
-        <div class="flex items-center justify-between mb-6 md:mb-8">
+      <section class="pt-2 md:pt-4 pb-8 md:pb-12 max-w-2xl mx-auto px-4 pointer-events-auto">
+        <div class="flex items-center justify-between mb-4 md:mb-5">
           <h2 class="text-lg md:text-xl font-bold" style="color: rgba(220,225,230,0.9);">
             {lang === 'zh' ? '最新文章' : 'Recent Post'}
           </h2>

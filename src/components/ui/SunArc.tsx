@@ -205,8 +205,11 @@ export default function SunArc({ lang }: SunArcProps) {
         style={{ height: 'clamp(160px, 35vw, 280px)', background: ready ? skyGradient : 'none', transition: 'background 2s ease', zIndex: 0 }}
       />
 
-      {/* Content spacer */}
-      <div style={{ height: 'clamp(120px, 25vw, 200px)', marginLeft: 'calc(-50vw + 50%)', marginRight: 'calc(-50vw + 50%)' }} className="relative">
+      {/* Fixed celestial layer (sun, moon, stars) — pinned to sky, decoupled from page scroll */}
+      <div
+        className="fixed left-0 right-0 pointer-events-none"
+        style={{ top: '96px', height: 'clamp(120px, 25vw, 200px)', zIndex: 1 }}
+      >
 
       {/* Stars at night */}
       {ready && (isNight || (isDusk && brightness < 0.1) || (isDawn && brightness < 0.1)) && (

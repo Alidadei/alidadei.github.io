@@ -124,12 +124,12 @@ farmCtx.fillRect(0, 0, 512, 512);
 let seed = 42;
 function sRand() { seed = (seed * 16807 + 0) % 2147483647; return (seed - 1) / 2147483646; }
 farmCtx.fillStyle = '#c4a55a';
-farmCtx.font = 'bold 80px "Courier New", monospace';
+farmCtx.font = 'bold 82px "Courier New", monospace';
 farmCtx.textAlign = 'center';
 farmCtx.textBaseline = 'middle';
-farmCtx.fillText('PLANET', 256, 180);
+farmCtx.fillText('TOI-700', 256, 190);
 farmCtx.font = 'bold 120px "Courier New", monospace';
-farmCtx.fillText('07', 256, 310);
+farmCtx.fillText('d', 256, 310);
 farmCtx.strokeStyle = 'rgba(160,140,100,0.35)'; farmCtx.lineWidth = 2;
 for (let i = 0; i < 8; i++) {
   farmCtx.beginPath();
