@@ -5,13 +5,15 @@
  * Usage:
  *   node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs setup <run-name>
  *   node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs grade <target-dir>
+ *   node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs export-html <target-dir> [out-html]
  *   node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs cleanup <run-name>
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, readdirSync, readFileSync, statSync, symlinkSync, unlinkSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -257,14 +259,64 @@ function cmdGrade(rawTargetDir) {
   if (score < 40) process.exitCode = 1;
 }
 
-const [, , subcommand, arg] = process.argv;
+async function cmdExportHtml(rawTargetDir, rawOutPath) {
+  const targetDir = resolve(rawTargetDir || '.');
+  const entryTs = join(targetDir, 'src/3d/background.ts');
+  const shellPath = join(targetDir, 'public/3d-background.html');
+  if (!existsSync(entryTs) || !existsSync(shellPath)) {
+    console.error(`Missing src/3d/background.ts or public/3d-background.html in: ${targetDir}`);
+    process.exit(1);
+  }
+
+  const runSlug = basename(targetDir).replace(/^eval-robot-circadian-/, '') || 'candidate';
+  const outPath = resolve(
+    rawOutPath || join(REPO_ROOT, 'record/agent-benchmarks/robot-circadian-3d/runs', runSlug, 'artifact-3d.html'),
+  );
+  mkdirSync(dirname(outPath), { recursive: true });
+
+  const shellRaw = readFileSync(shellPath, 'utf8').replace(/\r\n/g, '\n');
+  let shell = shellRaw
+    .replace(/<link rel="stylesheet" href="https:\/\/cdn\.jsdelivr\.net\/[^"]+" \/>\n?/, '')
+    .replace(/<!--[\s\S]*?-->\s*<script[^>]*src="\/three-bg\.js"[^>]*><\/script>/, '__INLINE_SCRIPT__');
+  if (!shell.includes('__INLINE_SCRIPT__')) {
+    shell = shell.replace(/<script[^>]*src="\/three-bg\.js"[^>]*><\/script>/, '__INLINE_SCRIPT__');
+  }
+  if (!shell.includes('__INLINE_SCRIPT__')) {
+    console.error(`Could not locate /three-bg.js script tag in ${shellPath}`);
+    process.exit(1);
+  }
+
+  const res = await build({
+    entryPoints: [entryTs],
+    bundle: true,
+    format: 'iife',
+    minify: true,
+    write: false,
+    platform: 'browser',
+    target: ['es2020'],
+    nodePaths: [join(REPO_ROOT, 'node_modules')],
+  });
+  const js = res.outputFiles[0].text.replace(/<\/script>/gi, '<\\/script>');
+  const html = shell.replace('__INLINE_SCRIPT__', () => `<script>\n${js}\n</script>`);
+  if (html.includes('__INLINE_SCRIPT__')) {
+    console.error('Internal error: __INLINE_SCRIPT__ placeholder leaked into output HTML');
+    process.exit(1);
+  }
+
+  writeFileSync(outPath, html, 'utf8');
+  console.log(`Exported standalone 3D HTML: ${outPath} (${Buffer.byteLength(html, 'utf8')} B)`);
+}
+
+const [, , subcommand, arg, arg2] = process.argv;
 if (subcommand === 'setup') cmdSetup(arg);
 else if (subcommand === 'grade') cmdGrade(arg);
+else if (subcommand === 'export-html') await cmdExportHtml(arg, arg2);
 else if (subcommand === 'cleanup') cmdCleanup(arg);
 else {
   console.log(`Usage:
   node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs setup <run-name>
   node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs grade <target-dir>
+  node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs export-html <target-dir> [out-html]
   node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs cleanup <run-name>`);
   process.exit(subcommand ? 1 : 0);
 }

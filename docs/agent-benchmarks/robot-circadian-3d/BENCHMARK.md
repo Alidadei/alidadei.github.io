@@ -1,5 +1,7 @@
 # Agent 能力评测任务包：TOI-700 d 3D 机器人昼夜作息系统
 
+> **给测评员 Agent / 自动化调度入口**：如果你被派来用本基准测试其它模型或 Agent，请直接按 **[EVALUATOR.md](./EVALUATOR.md)** 中的「6 步全自动评测流水线」独立完成建沙盒、投喂、打分、**导出真实可玩 3D HTML**、人工工艺核查与清理归档，无需用户动手。
+
 本评测任务将一个真实的前端 3D 工程任务（纯 Three.js 程序化角色建模 + 昼夜时间状态机 + 球面路径运动 + 零外链性能约束 + 现有架构融合）打包为可复用基准，用于横向评估不同 Coding Agent / 模型（Claude、Codex、Gemini、DeepSeek、GLM、开源模型等）的端到端工程能力。
 
 ---
@@ -19,7 +21,10 @@ node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs setup run-claude-opus
 # 3. 运行自动化评测闸门（构建、产物增量、单元测试、无重资产泄露检查）
 node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs grade ../eval-robot-circadian-run-claude-opus
 
-# 4. 评测并记录成绩后安全删除临时工作区
+# 4. 导出待测产物的独立可玩 3D HTML（供真实浏览器旋转检查，零外链归档）
+node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs export-html ../eval-robot-circadian-run-claude-opus record/agent-benchmarks/robot-circadian-3d/runs/run-claude-opus/artifact-3d.html
+
+# 5. 评测并记录成绩后安全删除临时工作区
 node docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs cleanup run-claude-opus
 ```
 
