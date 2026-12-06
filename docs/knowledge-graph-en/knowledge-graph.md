@@ -1,6 +1,6 @@
 # Harry Yu 个人博客 — 项目知识图谱
 
-> 生成时间：2026-07-02 (最后更新: 2026-09-09 — docs 文件清单同步: 新增 网站审美规范)
+> 生成时间：2026-07-02 (最后更新: 2026-12-06 — 新增 3D 机器人昼夜作息系统与可复用 Agent 评测任务包及对照组轨迹)
 > 项目：`alidadei.github.io` | Astro 6 + React 19 + Tailwind CSS 4
 
 ---
@@ -388,15 +388,18 @@ alidadei.github.io/
 │   ├── dev-service-worker-cleanup.test.mjs # 开发态 SW/缓存清理回归
 │   ├── inspect-reading-progress.mjs   # Chrome 真实弧长 + 动态视觉视口回归
 │   ├── reading-progress.test.mjs      # 阅读进度纯函数单测
+│   ├── robot-routine.test.mjs         # 3D 机器人昼夜作息/路径净空/浮点回归单测
 │   └── mobile-overflow-regression.mjs # 移动端溢出 + 多宽度桌面博客布局/字体回归
 │
 ├── record/                            # 实验与验证结果
 │   ├── desktop-blog-responsive-layout.md # 桌面博客响应式布局双浏览器实测
-│   └── mobile-toc-regression.md       # 移动目录、阅读进度与滚动回归
+│   ├── mobile-toc-regression.md       # 移动目录、阅读进度与滚动回归
+│   └── agent-benchmarks/robot-circadian-3d/ # 3D 机器人评测对照组轨迹(HTML+JSON+5份独立3D HTML产物)
 │
 ├── docs/                              # 文档
 │   ├── knowledge-graph-en/            # 知识图谱
 │   │   └── knowledge-graph.md         # ← 本文件
+│   ├── agent-benchmarks/robot-circadian-3d/ # 可复用 Agent 评测任务包(BENCHMARK.md + run-eval.mjs)
 │   ├── quick-commands.md               # 常用快捷命令 (dev/build/cms/手机调试)
 │   ├── 技术博客排版规范.md              # 博客排版规范 (适配本项目:单行categories/正文从##起)
 │   ├── 网站审美规范.md                  # 站主审美全集:个人站(暖米纸)+社区站收录评分榜(夜航,重外观哲学) 配色/排版/组件/动效/红线

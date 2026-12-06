@@ -7,6 +7,22 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { getDaylightRenderProfile, getPaleSurfaceRenderProfile } from './daylight-profile';
+import {
+  BOOK_GROUND_X,
+  BOOK_GROUND_Z,
+  getEffectiveHour,
+  getPlanetSurfaceY,
+  getRobotRoutineState,
+  getWalkPose,
+  parseRobotOverride,
+  ROBOT_SEAT_X,
+  ROBOT_SEAT_YAW,
+  ROBOT_SEAT_Z,
+  SLEEP_POS_X,
+  SLEEP_POS_Z,
+  SLEEP_YAW,
+  type RobotState,
+} from './robot-routine';
 
 const container = document.getElementById('scene3d');
 let W = container.clientWidth, H = container.clientHeight;
@@ -42,9 +58,11 @@ if (_mobile) { scene.add(new THREE.HemisphereLight(0xfff8f0, 0xe8d8c8, 0.5)); }
 let bloomPass: UnrealBloomPass | null = null;
 let outlinePass: ShaderPass | null = null;
 
+let robotOverride = parseRobotOverride(window.location.search);
+
 // ── Time-of-day brightness sync ──
 function getSunAltitude() {
-  const h = new Date().getHours() + new Date().getMinutes() / 60;
+  const h = getEffectiveHour(new Date(), robotOverride);
   if (h < 5 || h > 19) return 0;
   if (h < 6) return (h - 5);
   if (h > 18) return (19 - h);
@@ -188,30 +206,41 @@ for (let i = 0; i < canopyData.length; i++) {
 }
 scene.add(tree);
 
-// ── Robot (sitting under tree) ──
-const robot = new THREE.Group(); robot.position.set(35, 20, 12); robot.rotation.y = 1.2;
+// ── Robot (articulated for circadian states under/around the tree) ──
+const robot = new THREE.Group();
+robot.position.set(ROBOT_SEAT_X, 20, ROBOT_SEAT_Z);
+robot.rotation.y = ROBOT_SEAT_YAW;
 const body = toon(new THREE.BoxGeometry(18, 22, 14), 0xb3e5fc, 2); body.rotation.x = -0.12; robot.add(body);
 const paleSurfaceProfile = getPaleSurfaceRenderProfile(_mobile);
-const head = toon(new THREE.SphereGeometry(10, 12, 10), 0xfff8f0, 2, paleSurfaceProfile); head.position.y = 20; head.rotation.x = -0.2; robot.add(head);
-const antenna = toon(new THREE.CylinderGeometry(0.8, 0.8, 8, 6), 0xffe082, 1.5); antenna.position.set(0, 28, 0); robot.add(antenna);
-const antBall = toon(new THREE.SphereGeometry(2, 8, 6), 0xffe082, 1.5); antBall.position.set(0, 33, 0); robot.add(antBall);
+
+const headGroup = new THREE.Group();
+headGroup.position.set(0, 20, 0);
+robot.add(headGroup);
+
+const head = toon(new THREE.SphereGeometry(10, 12, 10), 0xfff8f0, 2, paleSurfaceProfile); head.rotation.x = -0.2; headGroup.add(head);
+const antenna = toon(new THREE.CylinderGeometry(0.8, 0.8, 8, 6), 0xffe082, 1.5); antenna.position.set(0, 8, 0); headGroup.add(antenna);
+const antBall = toon(new THREE.SphereGeometry(2, 8, 6), 0xffe082, 1.5); antBall.position.set(0, 13, 0); headGroup.add(antBall);
 
 const lidPivotsU = [], lidPivotsL = [];
+const eyeMeshes: THREE.Mesh[] = [], pupilMeshes: THREE.Mesh[] = [], closedEyeLines: THREE.Mesh[] = [];
 const LID_OPEN = Math.PI / 3.2;
 for (const side of [-1, 1]) {
   const eye = new THREE.Mesh(new THREE.SphereGeometry(2.0, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  eye.position.set(side * 4, 19, 9); eye.scale.set(1, 1, 0.6); robot.add(eye);
+  eye.position.set(side * 4, -1, 9); eye.scale.set(1, 1, 0.6); headGroup.add(eye); eyeMeshes.push(eye);
   const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.9, 6, 4), new THREE.MeshBasicMaterial({ color: 0x1a237e }));
-  pupil.position.set(side * 4, 18.5, 10.0); pupil.scale.set(1, 1, 0.6); robot.add(pupil);
+  pupil.position.set(side * 4, -1.5, 10.0); pupil.scale.set(1, 1, 0.6); headGroup.add(pupil); pupilMeshes.push(pupil);
   const lidMat = new THREE.MeshToonMaterial({ color: 0xf5c6a8, gradientMap: toonGradient, side: THREE.DoubleSide });
   const upper = new THREE.Mesh(new THREE.SphereGeometry(2.1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), lidMat);
-  const upPivot = new THREE.Group(); upPivot.position.set(side * 4, 19, 9); upPivot.add(upper); upPivot.scale.set(1, 1, 0.6); upPivot.rotation.x = -LID_OPEN; robot.add(upPivot); lidPivotsU.push(upPivot);
+  const upPivot = new THREE.Group(); upPivot.position.set(side * 4, -1, 9); upPivot.add(upper); upPivot.scale.set(1, 1, 0.78); upPivot.rotation.x = -LID_OPEN; headGroup.add(upPivot); lidPivotsU.push(upPivot);
   const lower = new THREE.Mesh(new THREE.SphereGeometry(2.1, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lidMat);
-  const loPivot = new THREE.Group(); loPivot.position.set(side * 4, 19, 9); loPivot.add(lower); loPivot.scale.set(1, 1, 0.6); loPivot.rotation.x = LID_OPEN; robot.add(loPivot); lidPivotsL.push(loPivot);
+  const loPivot = new THREE.Group(); loPivot.position.set(side * 4, -1, 9); loPivot.add(lower); loPivot.scale.set(1, 1, 0.78); loPivot.rotation.x = LID_OPEN; headGroup.add(loPivot); lidPivotsL.push(loPivot);
+  const closedLine = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.48, 0.45), new THREE.MeshBasicMaterial({ color: 0x3a2f45 }));
+  closedLine.position.set(side * 4, -1.1, 10.65); closedLine.rotation.z = side * -0.08; closedLine.visible = false;
+  headGroup.add(closedLine); closedEyeLines.push(closedLine);
   const brow = toon(new THREE.BoxGeometry(4.5, 1.2, 1.2), 0x8d6e63, 1.5);
-  brow.position.set(side * 4, 23, 9);
+  brow.position.set(side * 4, 3, 9);
   brow.rotation.z = side * 0.15;
-  robot.add(brow);
+  headGroup.add(brow);
 }
 // Heart
 const heartShape = new THREE.Shape();
@@ -220,13 +249,33 @@ const heartGeo = new THREE.ExtrudeGeometry(heartShape, { depth: 1.5, bevelEnable
 heartGeo.center(); heartGeo.scale(0.6, 0.6, 0.6);
 const heart = toon(heartGeo, 0xef5350, 1.5); heart.position.set(0, 2, 8); robot.add(heart);
 
+// Articulated shoulder & hip pivots
+const armPivots: { side: number; group: THREE.Group }[] = [];
+const legPivots: { side: number; group: THREE.Group }[] = [];
 for (const side of [-1, 1]) {
-  const arm = toon(new THREE.CapsuleGeometry(2.5, 12, 4, 6), 0xb3e5fc, 1.5);
-  arm.position.set(side * 11, -3, 5); arm.rotation.x = -1.0; arm.rotation.z = side * 0.4; robot.add(arm);
-  const hand = toon(new THREE.SphereGeometry(3, 8, 6), 0xd5dde3, 1.5); hand.position.set(side * 7, -10, 12); robot.add(hand);
-  const leg = toon(new THREE.CapsuleGeometry(3, 14, 4, 6), 0xb3e5fc, 1.5);
-  leg.position.set(side * 6, -10, 3); leg.rotation.x = -Math.PI / 2; robot.add(leg);
-  const foot = toon(new THREE.SphereGeometry(3.5, 8, 6), 0x8d6e63, 1.5); foot.position.set(side * 6, -10, 16); robot.add(foot);
+  const armPivot = new THREE.Group();
+  armPivot.position.set(side * 11, 6, 0);
+  const arm = toon(new THREE.CapsuleGeometry(2.5, 11, 4, 6), 0xb3e5fc, 1.5);
+  arm.position.set(0, -7, 0);
+  armPivot.add(arm);
+  const hand = toon(new THREE.SphereGeometry(3, 8, 6), 0xd5dde3, 1.5);
+  hand.position.set(0, -14, 0);
+  armPivot.add(hand);
+  armPivot.rotation.set(-1.05, 0, -side * 0.12);
+  robot.add(armPivot);
+  armPivots.push({ side, group: armPivot });
+
+  const legPivot = new THREE.Group();
+  legPivot.position.set(side * 6, -10, 0);
+  const leg = toon(new THREE.CapsuleGeometry(3, 13, 4, 6), 0xb3e5fc, 1.5);
+  leg.position.set(0, -7, 0);
+  legPivot.add(leg);
+  const foot = toon(new THREE.SphereGeometry(3.5, 8, 6), 0x8d6e63, 1.5);
+  foot.position.set(0, -14.5, 2.5);
+  legPivot.add(foot);
+  legPivot.rotation.x = -Math.PI / 2;
+  robot.add(legPivot);
+  legPivots.push({ side, group: legPivot });
 }
 
 // Book in robot's lap
@@ -261,8 +310,44 @@ turningPage.position.set(CW / 2 - 0.3, 0, 0); turnPagePivot.add(turningPage); bo
 const ribbonCurve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, CH/2+0.5, 0), new THREE.Vector3(1.5, CH/2+3, 0.5), new THREE.Vector3(0.5, CH/2+5, -0.5));
 book.add(toon(new THREE.TubeGeometry(ribbonCurve, 8, 0.3, 4, false), 0xef5350, 1));
 
-book.position.set(0, -7, 9); book.rotation.x = -1.25; book.rotation.z = 0.05; robot.add(book);
+const bookLapAnchor = new THREE.Object3D();
+bookLapAnchor.position.set(0, -3.2, 15.0);
+bookLapAnchor.rotation.set(-1.15, 0, 0.04);
+robot.add(bookLapAnchor);
 scene.add(robot);
+scene.add(book);
+
+// ── Sleep Zzz Floating Sprites (zero external assets) ──
+const zCanvas = document.createElement('canvas');
+zCanvas.width = 64; zCanvas.height = 64;
+const zCtx = zCanvas.getContext('2d');
+zCtx.font = 'bold 46px "Comic Sans MS", "Chalkboard SE", cursive, sans-serif';
+zCtx.textAlign = 'center';
+zCtx.textBaseline = 'middle';
+zCtx.lineWidth = 6;
+zCtx.strokeStyle = '#3a2f45';
+zCtx.strokeText('Z', 32, 34);
+zCtx.fillStyle = '#fff8e6';
+zCtx.fillText('Z', 32, 34);
+const zTex = new THREE.CanvasTexture(zCanvas);
+const zzzGroup = new THREE.Group();
+const zzzSprites = [0, 1, 2].map((idx) => {
+  const mat = new THREE.SpriteMaterial({ map: zTex, transparent: true, opacity: 0, depthWrite: false });
+  const sp = new THREE.Sprite(mat);
+  sp.userData = { offset: idx / 3 };
+  zzzGroup.add(sp);
+  return sp;
+});
+zzzGroup.visible = false;
+scene.add(zzzGroup);
+
+const headWorldPos = new THREE.Vector3();
+const lapWorldPos = new THREE.Vector3();
+const lapWorldQuat = new THREE.Quaternion();
+const bookGroundPos = new THREE.Vector3(BOOK_GROUND_X, getPlanetSurfaceY(BOOK_GROUND_X, BOOK_GROUND_Z) + 2.0, BOOK_GROUND_Z);
+const bookGroundQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.5));
+const initRoutine = getRobotRoutineState(new Date(), robotOverride);
+let bookPlaceT = (initRoutine.state === 'read' || initRoutine.state === 'nap') ? 0 : 1;
 
 // ── Floating decorations ──
 const floaters = [];
@@ -410,12 +495,16 @@ window.addEventListener('keyup', e => { keys[e.key] = false; });
 
 // ── Animation ──
 const clock = new THREE.Clock();
+let prevFrameMs = performance.now();
 let nextPageFlip = 4, pageFlipProgress = -1;
 let nextBlinkAt = 3, blinkProgress = -1;
 
 function animate() {
   requestAnimationFrame(animate);
   const t = clock.getElapsedTime();
+  const nowMs = performance.now();
+  const dt = Math.min((nowMs - prevFrameMs) / 1000, 0.1);
+  prevFrameMs = nowMs;
 
   if (introActive) {
     if (introStartTime !== null) {
@@ -452,7 +541,140 @@ function animate() {
   camera.lookAt(ORBIT_CENTER);
 
   for (const puff of canopyPuffs) puff.position.y = puff.userData.baseY + Math.sin(t * puff.userData.speed + puff.userData.amp) * puff.userData.amp;
-  robot.position.y = 20 + Math.sin(t * 0.8) * 1.0;
+
+  // ── Circadian Robot Routine ──
+  const routine = getRobotRoutineState(new Date(), robotOverride);
+  const state: RobotState = routine.state;
+
+  // Choreographed two-phase book placement / pickup (zero instant teleport):
+  // 1) Leaving read/nap: stay seated, put book down in an arc onto grass, THEN stand/walk/lie down.
+  // 2) Returning to read/nap: sit back toward the tree first, THEN lift book smoothly into lap.
+  const wantsBookOnGround = state !== 'read' && state !== 'nap';
+  let puttingBookDown = false;
+  if (wantsBookOnGround && bookPlaceT < 1) {
+    bookPlaceT = Math.min(1, bookPlaceT + dt / 0.85);
+    if (bookPlaceT < 0.85) puttingBookDown = true;
+  } else if (!wantsBookOnGround && bookPlaceT > 0) {
+    const nearSeat =
+      Math.hypot(robot.position.x - ROBOT_SEAT_X, robot.position.z - ROBOT_SEAT_Z) < 9 &&
+      Math.abs(robot.rotation.x) < 0.45;
+    if (nearSeat) bookPlaceT = Math.max(0, bookPlaceT - dt / 0.8);
+  }
+  const effectiveState: RobotState = puttingBookDown ? 'read' : state;
+  const poseDamp = 1 - Math.exp(-5.5 * dt);
+  const limbDamp = 1 - Math.exp(-6.5 * dt);
+
+  let targetPosX = ROBOT_SEAT_X;
+  let targetPosY = 20 + Math.sin(t * 0.8) * 1.0;
+  let targetPosZ = ROBOT_SEAT_Z;
+  let targetRotX = 0;
+  let targetRotY = ROBOT_SEAT_YAW;
+  let targetRotZ = 0;
+  let targetHeadRotX = 0;
+  let targetHeadRotZ = 0;
+  let eyesClosed = false;
+  let eyeHalfClosed = 0;
+
+  if (effectiveState === 'read') {
+    targetPosY = 20 + Math.sin(t * 0.8) * 1.0;
+    if (bookPlaceT > 0) {
+      const reachWave = Math.sin(bookPlaceT * Math.PI);
+      targetRotY = ROBOT_SEAT_YAW - reachWave * 0.9;
+      targetHeadRotX = 0.15 * reachWave;
+    }
+  } else if (effectiveState === 'walk') {
+    const wp = getWalkPose(routine.walkProgress);
+    targetPosX = wp.x;
+    targetPosY = wp.y;
+    targetPosZ = wp.z;
+    targetRotY = wp.yaw;
+    targetRotZ = Math.sin(wp.stridePhase) * 0.06;
+    targetHeadRotX = Math.sin(wp.stridePhase * 2) * 0.04;
+    for (const a of armPivots) {
+      const swing = Math.sin(wp.stridePhase) * 0.55 * -a.side;
+      a.group.rotation.x += (swing - a.group.rotation.x) * 0.16;
+      a.group.rotation.z += (a.side * 0.12 - a.group.rotation.z) * 0.16;
+    }
+    for (const l of legPivots) {
+      const swing = Math.sin(wp.stridePhase) * 0.55 * l.side;
+      l.group.rotation.x += (swing - l.group.rotation.x) * 0.16;
+    }
+  } else if (effectiveState === 'stretch') {
+    const stretchWave = 0.5 + 0.5 * Math.sin(t * 1.4);
+    targetPosY = getPlanetSurfaceY(ROBOT_SEAT_X, ROBOT_SEAT_Z) + 21 + stretchWave * 1.5;
+    targetRotY = 1.0;
+    targetRotX = -0.18 * stretchWave;
+    targetHeadRotX = -0.28 * stretchWave;
+    eyeHalfClosed = stretchWave * 0.55;
+    for (const a of armPivots) {
+      a.group.rotation.x += (-2.25 - 0.55 * stretchWave - a.group.rotation.x) * 0.1;
+      a.group.rotation.z += (a.side * (0.25 + 0.2 * stretchWave) - a.group.rotation.z) * 0.1;
+    }
+    for (const l of legPivots) {
+      l.group.rotation.x += (0 - l.group.rotation.x) * 0.1;
+    }
+  } else if (effectiveState === 'nap') {
+    targetPosY = 19.5 + Math.sin(t * 0.9) * 0.6;
+    targetHeadRotX = 0.32 + Math.sin(t * 0.7) * 0.08;
+    targetHeadRotZ = 0.18;
+    eyesClosed = true;
+  } else if (effectiveState === 'rest') {
+    targetPosY = 20 + Math.sin(t * 0.7) * 0.8;
+    targetHeadRotX = -0.18 + Math.sin(t * 0.5) * 0.08;
+    targetHeadRotZ = Math.sin(t * 0.35) * 0.12;
+  } else if (effectiveState === 'sleep') {
+    targetPosX = SLEEP_POS_X;
+    targetPosY = getPlanetSurfaceY(SLEEP_POS_X, SLEEP_POS_Z) + 11.5 + Math.sin(t * 0.7) * 0.4;
+    targetPosZ = SLEEP_POS_Z;
+    targetRotX = -1.42;
+    targetRotY = SLEEP_YAW;
+    targetRotZ = 0.08;
+    targetHeadRotZ = 0.12;
+    eyesClosed = true;
+  }
+
+  if (effectiveState === 'read' || effectiveState === 'nap' || effectiveState === 'rest') {
+    const reachWave = bookPlaceT > 0 ? Math.sin(bookPlaceT * Math.PI) : 0;
+    const armX = (effectiveState === 'rest' ? -0.25 : effectiveState === 'nap' ? -0.85 : -1.05) - reachWave * 0.25;
+    const armZSpread = (effectiveState === 'rest' ? -0.15 : effectiveState === 'nap' ? 0.05 : 0.12) + reachWave * 0.18;
+    for (const a of armPivots) {
+      a.group.rotation.x += (armX - a.group.rotation.x) * limbDamp;
+      a.group.rotation.z += (-a.side * armZSpread - a.group.rotation.z) * limbDamp;
+    }
+    for (const l of legPivots) {
+      l.group.rotation.x += (-Math.PI / 2 - l.group.rotation.x) * limbDamp;
+    }
+  } else if (effectiveState === 'sleep') {
+    for (const a of armPivots) {
+      a.group.rotation.x += (-0.1 - a.group.rotation.x) * poseDamp;
+      a.group.rotation.z += (a.side * 0.28 - a.group.rotation.z) * poseDamp;
+    }
+    for (const l of legPivots) {
+      l.group.rotation.x += (-0.15 - l.group.rotation.x) * poseDamp;
+    }
+  }
+
+  robot.position.x += (targetPosX - robot.position.x) * poseDamp;
+  robot.position.y += (targetPosY - robot.position.y) * poseDamp;
+  robot.position.z += (targetPosZ - robot.position.z) * poseDamp;
+  robot.rotation.x += (targetRotX - robot.rotation.x) * poseDamp;
+  robot.rotation.y += (targetRotY - robot.rotation.y) * poseDamp;
+  robot.rotation.z += (targetRotZ - robot.rotation.z) * poseDamp;
+  headGroup.rotation.x += (targetHeadRotX - headGroup.rotation.x) * poseDamp;
+  headGroup.rotation.z += (targetHeadRotZ - headGroup.rotation.z) * poseDamp;
+
+  // Interpolate world-space book position/rotation smoothly along an arc
+  robot.updateMatrixWorld(true);
+  bookLapAnchor.getWorldPosition(lapWorldPos);
+  bookLapAnchor.getWorldQuaternion(lapWorldQuat);
+  const bEase = bookPlaceT * bookPlaceT * (3 - 2 * bookPlaceT);
+  const arc = Math.sin(bEase * Math.PI);
+  book.position.lerpVectors(lapWorldPos, bookGroundPos, bEase);
+  book.position.y += arc * 10;
+  book.position.z += arc * 22;
+  book.quaternion.slerpQuaternions(lapWorldQuat, bookGroundQuat, bEase);
+
+  // Eyelids & page-flipping
   if (blinkProgress < 0 && t > nextBlinkAt) blinkProgress = 0;
   let blinkAmt = 0;
   if (blinkProgress >= 0) {
@@ -460,15 +682,46 @@ function animate() {
     blinkAmt = half * half * (3 - 2 * half); blinkProgress += 0.07;
     if (blinkProgress >= 1) { blinkProgress = -1; nextBlinkAt = t + (Math.random() < 0.2 ? 0.18 : 2.5 + Math.random() * 3.5); }
   }
-  for (const p of lidPivotsU) p.rotation.x = -LID_OPEN * (1 - blinkAmt);
-  for (const p of lidPivotsL) p.rotation.x =  LID_OPEN * (1 - blinkAmt);
-  if (t > nextPageFlip && pageFlipProgress < 0) pageFlipProgress = 0;
+  const finalLidClose = eyesClosed ? 1 : Math.max(blinkAmt, eyeHalfClosed);
+  for (const p of lidPivotsU) p.rotation.x = -LID_OPEN * (1 - finalLidClose);
+  for (const p of lidPivotsL) p.rotation.x =  LID_OPEN * (1 - finalLidClose);
+  for (const e of eyeMeshes) e.visible = !eyesClosed;
+  for (const p of pupilMeshes) p.visible = !eyesClosed;
+  for (const l of closedEyeLines) l.visible = eyesClosed;
+
+  if (effectiveState === 'read' && bookPlaceT === 0 && t > nextPageFlip && pageFlipProgress < 0) pageFlipProgress = 0;
   if (pageFlipProgress >= 0) {
     pageFlipProgress += 0.02;
     const ease = 1 - Math.pow(1 - Math.min(pageFlipProgress, 1), 3);
     turnPagePivot.rotation.y = -OPEN_ANGLE + ease * (-Math.PI + OPEN_ANGLE * 2);
     if (pageFlipProgress >= 1.3) { pageFlipProgress = -1; turnPagePivot.rotation.y = -OPEN_ANGLE; nextPageFlip = t + 4 + Math.random() * 2; }
   }
+
+  // Zzz sprites for sleep & nap — only after book placement completes
+  if (routine.zzzIntensity > 0 && (effectiveState === 'sleep' || effectiveState === 'nap')) {
+    zzzGroup.visible = true;
+    const isNap = effectiveState === 'nap';
+    const speed = isNap ? 0.26 : 0.38;
+    const scaleBase = isNap ? 0.7 : 1.0;
+    headGroup.getWorldPosition(headWorldPos);
+    zzzGroup.position.set(headWorldPos.x, headWorldPos.y + (isNap ? 14 : 15), headWorldPos.z);
+    for (const sp of zzzSprites) {
+      const phase = (t * speed + sp.userData.offset) % 1;
+      sp.position.set(Math.sin(phase * Math.PI * 2 + t * 0.5) * 4 + phase * 6, phase * 30, 2);
+      const s = (5.5 + phase * 7.5) * scaleBase;
+      sp.scale.set(s, s, 1);
+      sp.material.opacity = Math.sin(phase * Math.PI) * routine.zzzIntensity;
+    }
+  } else {
+    zzzGroup.visible = false;
+  }
+
+  (window as any).__ROBOT_STATE__ = {
+    state,
+    hour: routine.hour,
+    zzzVisible: zzzGroup.visible,
+    position: { x: robot.position.x, y: robot.position.y, z: robot.position.z },
+  };
   for (const f of floaters) {
     const d = f.userData; const ang = t * d.orbitSpeed + d.phase;
     f.position.x = d.ocx + Math.cos(ang) * d.orbitR;
@@ -517,3 +770,64 @@ async function initQuote() {
   setTimeout(typeNext, 2000);
 }
 initQuote();
+
+// === Opt-in Preview HUD (?robot-preview=1) ===
+if (new URLSearchParams(window.location.search).get('robot-preview') === '1' && container) {
+  const hud = document.createElement('div');
+  hud.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;max-width:94vw;padding:8px 12px;border-radius:14px;background:#241c1ad6;color:#fff;font:12px sans-serif';
+  hud.onmousedown = hud.ontouchstart = (e: Event) => e.stopPropagation();
+
+  const items: [string, RobotState?][] = [
+    ['🌅 清晨伸懒腰', 'stretch'], ['📖 白天读书', 'read'], ['🚶 白天散步', 'walk'],
+    ['😴 中午小睡', 'nap'], ['🌙 夜晚睡觉', 'sleep'], ['⏰ 实时'],
+  ];
+  const slider = document.createElement('input');
+  slider.type = 'range'; slider.max = '1439';
+  slider.style.cssText = 'width:110px;accent-color:#f5c6a8';
+  const timeLbl = document.createElement('span');
+  timeLbl.style.cssText = 'font:12px monospace;color:#ffe0b2';
+  const paint = (b: HTMLButtonElement, on: boolean) => {
+    b.style.background = on ? '#d49a6a' : 'rgba(255,255,255,.14)';
+    b.style.color = on ? '#1e1612' : '#fff';
+  };
+  let playId = 0, playMins = 0, playBtn: HTMLButtonElement;
+  const stopPlay = () => {
+    if (playId) { clearInterval(playId); playId = 0; }
+    if (playBtn) { playBtn.textContent = '▶ 播一天'; paint(playBtn, false); }
+  };
+  const mkBtn = (txt: string, fn: () => void) => {
+    const b = document.createElement('button');
+    b.textContent = txt;
+    b.style.cssText = 'border:0;border-radius:8px;padding:5px 9px;cursor:pointer;font:inherit';
+    b.onclick = fn;
+    return hud.appendChild(b);
+  };
+  const btns = items.map(([label, st], idx) => mkBtn(label, () => {
+    stopPlay(); robotOverride = st ? { state: st } : {}; sync(idx);
+  }));
+  const sync = (activeIdx: number) => {
+    applyTimeBrightness();
+    const m = Math.round(getEffectiveHour(new Date(), robotOverride) * 60) % 1440;
+    slider.value = String(m);
+    timeLbl.textContent = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    btns.forEach((b, i) => paint(b, i === activeIdx));
+  };
+  playBtn = mkBtn('▶ 播一天', () => {
+    if (playId) return stopPlay();
+    playMins = +slider.value;
+    playBtn.textContent = '⏸ 暂停'; paint(playBtn, true);
+    playId = window.setInterval(() => {
+      playMins = (playMins + 2) % 1440;
+      const h = playMins / 60;
+      robotOverride = (h >= 9.25 && h < 10.75) || (h >= 16 && h < 17.5) || (h >= 19.25 && h < 20.4)
+        ? { state: 'walk', hour: h }
+        : h >= 19 && h < 22 ? { state: 'rest', hour: h } : { hour: h };
+      sync(-1);
+    }, 50);
+  });
+  stopPlay();
+  slider.oninput = () => { stopPlay(); robotOverride = { hour: +slider.value / 60 }; sync(-1); };
+  hud.append(slider, timeLbl);
+  container.appendChild(hud);
+  sync(items.findIndex((i) => i[1] === robotOverride.state));
+}

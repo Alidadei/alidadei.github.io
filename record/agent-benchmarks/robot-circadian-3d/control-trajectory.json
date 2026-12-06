@@ -1,0 +1,151 @@
+{
+  "benchmarkId": "robot-circadian-3d",
+  "title": "TOI-700 d 3D Robot Circadian Routine — Control Group Trajectory",
+  "baselineCommit": "3cae859",
+  "baselineArtifact": "artifacts/round0-baseline-3cae859.html",
+  "controlAgent": "Antigravity (Plan+Exec Control Group)",
+  "date": "2026-12-06",
+  "finalMetrics": {
+    "automatedScore": 40,
+    "automatedMaxScore": 40,
+    "threeBgBytes": 559484,
+    "threeBgDeltaBytes": 14471,
+    "unitTestsPassed": 8,
+    "unitTestsTotal": 8,
+    "fullBuildPages": 47,
+    "consoleErrors": 0,
+    "totalRounds": 5
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "timestamp": "2026-12-06T00:24:51+08:00",
+      "userPrompt": "还有一个任务：我需要这个机器人在一天中不同的时间段表现出不同的状态：白天大部分时间坐着读书，隔一段时间起来走动；晚上睡觉并且有zzz特效；早上清晨的时候起床伸个懒腰。中午小睡一会儿；你除了帮我实现这个3D效果，还需要帮我把这个包装成一个用于测试agent能力的可复用的任务，我以后需要用来测试别的agent/模型",
+      "diagnosis": "Decomposed 24h circadian schedule + spherical path math into zero-Three.js pure TypeScript (src/3d/robot-routine.ts) compatible with Node native TS tests & sky-preview Date injection; articulated robot headGroup, shoulder armPivots, and hip legPivots; added procedural 64x64 CanvasTexture Zzz sprites; authored reusable benchmark suite (BENCHMARK.md + run-eval.mjs) anchored at commit 3cae859.",
+      "artifacts": [
+        "src/3d/robot-routine.ts",
+        "src/3d/background.ts",
+        "tests/robot-routine.test.mjs",
+        "docs/agent-benchmarks/robot-circadian-3d/BENCHMARK.md",
+        "docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs",
+        "public/three-bg.js"
+      ],
+      "selfCaughtIssues": [
+        "Walk circle center (26, 36) passed 13.48 units from trunk (20, 0) failing > 14 trunk clearance assertion; relocated center to (38, 34) (min clearance > 16.2).",
+        "Benchmark grader regex /\\.(glb|gltf|fbx|obj)\\b/ false-triggered on existing property access `d.obj` in background.ts; scoped regex to quoted asset paths and replaced shell:true with cmd.exe wrapper to eliminate Node DEP0190 warning."
+      ],
+      "userCaughtIssues": [],
+      "metricsAfter": {
+        "automatedScore": 40,
+        "threeBgBytes": 557180,
+        "threeBgDeltaBytes": 12167,
+        "unitTestsPassed": 8,
+        "unitTestsTotal": 8
+      },
+      "htmlArtifact": "artifacts/round1-initial-circadian.html",
+      "screenshot": null
+    },
+    {
+      "round": 2,
+      "timestamp": "2026-12-06T10:46:04+08:00",
+      "userPrompt": "直接帮我打开具体的效果，我蓝的动手的",
+      "diagnosis": "Started Astro dev server daemon (http://localhost:4321/) and drove headless/webview browser subagent across ?robot-state=stretch, walk, nap, and sleep with 3.5s settle time, leaving the live sleep preview open.",
+      "artifacts": [
+        "record/agent-benchmarks/robot-circadian-3d/screenshots/round2-sleep-initial-clipping.png"
+      ],
+      "selfCaughtIssues": [
+        "Initial live screenshot inspection (final_step_8.png) revealed reclined robot head/back overlapped trunk area, feet hovered near book, and Zzz sprite spawned too low over face."
+      ],
+      "userCaughtIssues": [],
+      "metricsAfter": {
+        "automatedScore": 40,
+        "threeBgBytes": 557180,
+        "threeBgDeltaBytes": 12167,
+        "consoleErrors": 0
+      },
+      "htmlArtifact": "artifacts/round1-initial-circadian.html",
+      "screenshot": "screenshots/round2-sleep-initial-clipping.png"
+    },
+    {
+      "round": 3,
+      "timestamp": "2026-12-06T10:56:52+08:00",
+      "userPrompt": "你这书和机器人不少地方穿模了！ 还有夜晚躺下睡觉，得确保是夜间才触发",
+      "diagnosis": "Tightened sleep window strictly to genuine dark night (22:00-05:15, stretch 05:15-06:45, nap 12:30-13:30) and exported getEffectiveHour so ?robot-state=sleep also switches sky brightness to dark night; moved lap book to (0, -3.2, 15.0) above thighs, separated ground book to (2, 18), moved flat sleep pose to (50, 26) clear of trunk and book, and anchored Zzz to headGroup.getWorldPosition.",
+      "artifacts": [
+        "src/3d/robot-routine.ts",
+        "src/3d/background.ts",
+        "tests/robot-routine.test.mjs",
+        "public/three-bg.js",
+        "record/agent-benchmarks/robot-circadian-3d/screenshots/round3-sleep-night-open-eyes.png"
+      ],
+      "selfCaughtIssues": [
+        "New clearance unit test caught ground book at (8, 22) sitting 10.90 units from walk path (< 11 threshold); relocated ground book to (2, 18) for > 17 clearance.",
+        "Visual inspection of round3-sleep-night-open-eyes.png caught dark pupils at z=10.54 poking through closed eyelids (z=10.26); bumped eyelid scale.z from 0.6 to 0.78 (z=10.638)."
+      ],
+      "userCaughtIssues": [
+        "Book clipped through body/legs/ground and reclined robot clipped tree trunk & book.",
+        "Sleep preview needed strict nighttime enforcement & matching night sky."
+      ],
+      "metricsAfter": {
+        "automatedScore": 40,
+        "threeBgBytes": 557282,
+        "threeBgDeltaBytes": 12269,
+        "unitTestsPassed": 8,
+        "unitTestsTotal": 8,
+        "consoleErrors": 0
+      },
+      "htmlArtifact": "artifacts/round3-nocut-open-eyes.html",
+      "screenshot": "screenshots/round3-sleep-night-open-eyes.png"
+    },
+    {
+      "round": 4,
+      "timestamp": "2026-12-06T11:00:29+08:00",
+      "userPrompt": "睡觉的时候，眼睛别睁着啊，太诡异了！！",
+      "diagnosis": "In addition to eyelid z-scale 0.78, explicitly hid white eye spheres and dark pupil meshes whenever eyesClosed=true (sleep/nap) and rendered peaceful dark curved closed-eye seam lines (BoxGeometry at z=10.65) so sleeping eyes can never stare from any camera angle.",
+      "artifacts": [
+        "src/3d/background.ts",
+        "public/three-bg.js",
+        "record/agent-benchmarks/robot-circadian-3d/screenshots/round4-sleep-closed-eyes.png"
+      ],
+      "selfCaughtIssues": [],
+      "userCaughtIssues": [
+        "Sleeping robot appeared wide-eyed because pupils protruded past closed eyelid mesh depth in round3 screenshot."
+      ],
+      "metricsAfter": {
+        "automatedScore": 40,
+        "threeBgBytes": 557551,
+        "threeBgDeltaBytes": 12538,
+        "unitTestsPassed": 8,
+        "unitTestsTotal": 8,
+        "consoleErrors": 0
+      },
+      "htmlArtifact": "artifacts/round4-closed-eyes.html",
+      "screenshot": "screenshots/round4-sleep-closed-eyes.png"
+    },
+    {
+      "round": 5,
+      "timestamp": "2026-12-06T11:06:36+08:00",
+      "userPrompt": "给我来个全部的预览",
+      "diagnosis": "Built an opt-in floating bottom pill HUD (?robot-preview=1 only, zero homepage DOM impact) containing 5 one-click circadian buttons + real-time toggle + synced 24-hour range slider (00:00-23:59) that drives both sky lighting and robot animations while remaining inside the +15 KB bundle budget.",
+      "artifacts": [
+        "src/3d/background.ts",
+        "public/three-bg.js",
+        "record/agent-benchmarks/robot-circadian-3d/screenshots/round5-all-preview-hud.png"
+      ],
+      "selfCaughtIssues": [],
+      "userCaughtIssues": [
+        "Requested single-page interactive preview covering all 5 circadian states and continuous time scrubbing."
+      ],
+      "metricsAfter": {
+        "automatedScore": 40,
+        "threeBgBytes": 559484,
+        "threeBgDeltaBytes": 14471,
+        "unitTestsPassed": 8,
+        "unitTestsTotal": 8,
+        "consoleErrors": 0
+      },
+      "htmlArtifact": "artifacts/round5-final-hud.html",
+      "screenshot": "screenshots/round5-all-preview-hud.png"
+    }
+  ]
+}

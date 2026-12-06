@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>对照组构建轨迹（含真实 3D HTML 产物）— TOI-700 d</title>
+<style>
+  :root {
+    --bg: #faf6f0;
+    --bg-card: #fffdf9;
+    --bg-sub: #f3ece2;
+    --bg-chip: #ebe2d4;
+    --text: #3a2e24;
+    --text-muted: #7a6857;
+    --primary: #5b4636;
+    --accent: #b07d4f;
+    --border: #ddd2c2;
+    --green: #4f7a38;
+    --green-bg: #eef5ea;
+    --amber: #a36522;
+    --amber-bg: #fdf3e6;
+    --blue: #2f6690;
+    --blue-bg: #ebf3fa;
+    --shadow: 0 6px 24px rgba(61, 46, 34, 0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.65;
+  }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 28px 20px 72px; }
+  header.hero {
+    background: linear-gradient(135deg, #f5ece0 0%, #faf6f0 60%, #efe5d6 100%);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px 28px;
+    box-shadow: var(--shadow);
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--accent); background: #f8efe2; border: 1px solid #e6d5bd;
+    padding: 4px 10px; border-radius: 999px;
+  }
+  h1 { margin: 10px 0 6px; font-size: clamp(22px, 3vw, 29px); color: var(--primary); line-height: 1.25; }
+  .subtitle { margin: 0; color: var(--text-muted); font-size: 14.5px; }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px; margin-top: 18px;
+  }
+  .kpi { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 14px; }
+  .kpi-label { font-size: 12px; color: var(--text-muted); }
+  .kpi-val { font-size: 19px; font-weight: 700; color: var(--primary); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11px; color: var(--accent); margin-top: 2px; }
+
+  h2.sec-title {
+    margin: 30px 0 12px; font-size: 19px; color: var(--primary);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+
+  /* Live 3D Stage */
+  .stage-box {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+    overflow: hidden; box-shadow: var(--shadow);
+  }
+  .stage-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px; background: var(--bg-sub); border-bottom: 1px solid var(--border);
+  }
+  .tab-row, .state-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .stage-btn {
+    border: 1px solid var(--border); background: var(--bg-card); color: var(--primary);
+    padding: 6px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    transition: all .15s;
+  }
+  .stage-btn:hover { border-color: var(--accent); }
+  .stage-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .stage-btn.state-pill { padding: 4px 9px; font-size: 12px; border-radius: 999px; }
+  .stage-btn.state-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .open-ext {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12.5px; font-weight: 600; color: var(--accent); text-decoration: none;
+    padding: 5px 10px; border: 1px solid #dfcab0; border-radius: 8px; background: #fffaf3;
+  }
+  .open-ext:hover { background: #f8ecd9; }
+  .stage-frame-wrap { position: relative; width: 100%; height: 540px; background: #1d1726; }
+  .stage-frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .stage-caption {
+    padding: 10px 16px; font-size: 13px; color: var(--text-muted);
+    background: var(--bg-card); border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+  }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filter-btn {
+    border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted);
+    padding: 5px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; font-weight: 600;
+  }
+  .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .timeline { margin-top: 14px; display: flex; flex-direction: column; gap: 16px; }
+  .round-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px 22px; box-shadow: var(--shadow);
+  }
+  .round-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 1px dashed var(--border); padding-bottom: 10px; margin-bottom: 12px;
+  }
+  .round-badge { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--primary); font-size: 16px; }
+  .round-num {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px;
+  }
+  .round-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--text-muted); }
+  .pill {
+    padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--bg-chip); color: var(--primary); font-variant-numeric: tabular-nums;
+  }
+  .pill.ok { background: var(--green-bg); color: var(--green); }
+  .prompt-box {
+    background: var(--bg-sub); border-left: 4px solid var(--accent);
+    padding: 9px 13px; border-radius: 8px; margin-bottom: 12px; font-size: 14px;
+  }
+  .prompt-label { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+  .cols { display: grid; grid-template-columns: 1.45fr 0.85fr; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .stage-frame-wrap { height: 430px; } }
+  .diag { font-size: 14px; margin: 0 0 10px; }
+  .actions-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .play-btn {
+    border: 0; background: var(--primary); color: #fff; border-radius: 8px;
+    padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .play-btn:hover { background: var(--accent); }
+  .artifacts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .file-chip {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11.5px; background: #f4efe8; border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 6px; color: var(--primary);
+  }
+  .callout { border-radius: 10px; padding: 9px 12px; font-size: 13px; margin-top: 8px; }
+  .callout.self { background: var(--blue-bg); border: 1px solid #cce0f0; color: #1f4b6e; }
+  .callout.user { background: var(--amber-bg); border: 1px solid #edd4b4; color: #7a4814; }
+  .callout strong { display: block; font-size: 12px; margin-bottom: 3px; }
+  .callout ul { margin: 0; padding-left: 18px; }
+  .round-shot {
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #1c1626; margin: 0;
+  }
+  .round-shot img { width: 100%; display: block; cursor: pointer; }
+  .round-shot figcaption { font-size: 11.5px; color: #ddd2c2; padding: 6px 10px; background: #292130; }
+
+  .takeaway-box {
+    margin-top: 26px; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 18px 22px; box-shadow: var(--shadow);
+  }
+  .takeaway-box h3 { margin: 0 0 8px; color: var(--primary); font-size: 16px; }
+  .takeaway-box ul { margin: 0; padding-left: 20px; font-size: 14px; }
+  .takeaway-box li + li { margin-top: 5px; }
+
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(20, 14, 12, 0.86); z-index: 100;
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 94vw; max-height: 88vh; border-radius: 12px; }
+  .lightbox-close {
+    position: fixed; top: 18px; right: 24px; background: rgba(255,255,255,.15); color: #fff;
+    border: 0; border-radius: 999px; width: 38px; height: 38px; font-size: 20px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">Playable 3D Control Group Archive · Baseline 3cae859</span>
+    <h1>对照组完整轨迹与真实 3D HTML 产物档案</h1>
+    <p class="subtitle">每一轮改造均已打包为<strong>零外链、可脱离服务器直接用浏览器拖拽运行</strong>的真实 Three.js WebGL HTML 产物（内嵌 IIFE），可在下方交互舞台实时旋转拖拽、测试五态作息与复现各轮缺陷。</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">真实 3D HTML 存档</div><div class="kpi-val">5 份</div><div class="kpi-sub">R0 基线 + R1~R5 演进</div></div>
+      <div class="kpi"><div class="kpi-label">自动化闸门</div><div class="kpi-val">40 / 40</div><div class="kpi-sub">build + 8/8 单测通过</div></div>
+      <div class="kpi"><div class="kpi-label">Bundle 增量</div><div class="kpi-val">+14,471 B</div><div class="kpi-sub">预算上限 15,360 B</div></div>
+      <div class="kpi"><div class="kpi-label">全站静态构建</div><div class="kpi-val">47 页</div><div class="kpi-sub">0 控制台/网络报错</div></div>
+      <div class="kpi"><div class="kpi-label">完整交互轮次</div><div class="kpi-val">5 轮</div><div class="kpi-sub">4 次自查 + 3 次人类纠偏</div></div>
+    </div>
+  </header>
+
+  <h2 class="sec-title" id="stageAnchor">
+    <span>实时 3D 产物舞台（可拖拽旋转 / 键盘 WASD / 切换历史版本）</span>
+    <a class="open-ext" id="stageExtLink" href="artifacts/round5-final-hud.html" target="_blank">↗ 独立打开此轮 3D HTML</a>
+  </h2>
+  <section class="stage-box">
+    <div class="stage-toolbar">
+      <div class="tab-row" id="stageTabs"></div>
+      <div class="state-row" id="stageStates"></div>
+    </div>
+    <div class="stage-frame-wrap">
+      <iframe id="stageFrame" title="Live 3D Control Artifact"></iframe>
+    </div>
+    <div class="stage-caption">
+      <span id="stageDesc"></span>
+      <span id="stageFile" style="font-family:ui-monospace,monospace;"></span>
+    </div>
+  </section>
+
+  <h2 class="sec-title">
+    <span>逐轮构建与纠偏时间线</span>
+    <div class="filters" role="group" aria-label="Filter rounds">
+      <button class="filter-btn active" data-filter="all">全部轮次 (6 节点)</button>
+      <button class="filter-btn" data-filter="user">含用户视觉纠偏</button>
+      <button class="filter-btn" data-filter="self">含 Agent 自查拦截</button>
+    </div>
+  </h2>
+
+  <div class="timeline" id="timeline"></div>
+
+  <section class="takeaway-box">
+    <h3>对照组对后续 Agent 评测的启示（Why Real 3D Artifacts Matter）</h3>
+    <ul>
+      <li><strong>为什么必须保存真实 3D HTML 而不是截图：</strong>鼠标转一圈就能立刻暴露静态截屏看不到的 3D 缺陷（如 R1 躺下后脑勺插进树干、R3 闭眼时深色瞳孔凸出眼皮、四肢关节拉伸变形）。</li>
+      <li><strong>自动化 40/40 ≠ 画面达标：</strong>Round 1–3 的 <code>run-eval.mjs grade .</code> 均已拿满 40/40，但实际交互画面仍有穿模与睁眼问题；后续评估新 Agent 时，建议直接打开它产出的 3D HTML 转两圈按 <strong>B 项 35 分</strong>逐项核查。</li>
+      <li><strong>单 WebGL 舞台切换设计：</strong>本报告同屏始终只挂载 1 个活跃 WebGL <code>&lt;iframe&gt;</code>，避免同时打开 5 个 Three.js Composer 上下文撑爆浏览器 GPU 限额。</li>
+    </ul>
+  </section>
+</div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+  <button class="lightbox-close" id="lbClose" aria-label="Close">×</button>
+  <img id="lbImg" src="" alt="Reference Screenshot" />
+</div>
+
+<script>
+const STAGE_VERSIONS = [
+  {
+    key: 'r0',
+    label: 'R0 基线 (3cae859)',
+    file: 'artifacts/round0-baseline-3cae859.html',
+    desc: '改造前起点：静态坐在树下看书的小机器人，无昼夜状态机、无行走与 Zzz（独立包 ~548 KB）',
+    supportsState: false,
+    defaultState: ''
+  },
+  {
+    key: 'r1',
+    label: 'R1–R2 初版 (穿模/昼夜未联动)',
+    file: 'artifacts/round1-initial-circadian.html',
+    desc: '首轮产出：已实现五态骨骼动画与 Zzz，但预览 sleep 时仍为白天天光、斜靠树干穿模、脚压地上书本',
+    supportsState: true,
+    defaultState: 'sleep'
+  },
+  {
+    key: 'r3',
+    label: 'R3 防穿模+夜空 (瞳孔穿透)',
+    file: 'artifacts/round3-nocut-open-eyes.html',
+    desc: '修复全部书/树干穿模并严格夜空联动，但眼皮 z=10.26 盖不住 z=10.54 的瞳孔，闭眼如“睁眼”',
+    supportsState: true,
+    defaultState: 'sleep'
+  },
+  {
+    key: 'r4',
+    label: 'R4 闭眼修复版',
+    file: 'artifacts/round4-closed-eyes.html',
+    desc: '在 sleep / nap 隐藏眼球瞳孔并绘制深色闭眼弯线，彻底消除诡异睁眼',
+    supportsState: true,
+    defaultState: 'sleep'
+  },
+  {
+    key: 'r5',
+    label: 'R5 终版 + 五态预览 HUD',
+    file: 'artifacts/round5-final-hud.html',
+    desc: '最终交付版：内置底部五态一键按钮与 00:00–23:59 全天时间滑块，默认亮出可直接把玩',
+    supportsState: true,
+    defaultState: 'sleep'
+  }
+];
+
+const QUICK_STATES = [
+  { id: 'sleep', label: '🌙 sleep' },
+  { id: 'stretch', label: '🌅 stretch' },
+  { id: 'walk', label: '🚶 walk' },
+  { id: 'nap', label: '😴 nap' },
+  { id: 'read', label: '📖 read' },
+  { id: '', label: '⏰ 实时' }
+];
+
+const ROUNDS = [
+  {
+    round: 0,
+    badge: 'R0',
+    stageKey: 'r0',
+    time: 'Baseline 3cae859',
+    title: '基准起点：静态读书小机器人（改造前快照）',
+    prompt: '由 git show 3cae859:src/3d/background.ts 打包生成。以后评测任何新 Agent / 模型前，都从这个 commit 起步。',
+    diag: '此时机器人仅有呼吸微动、眨眼、书本翻页和入场运镜；四肢未绑关节 Pivot，无昼夜状态、无散步轨迹、无 Zzz。',
+    artifacts: ['record/agent-benchmarks/robot-circadian-3d/artifacts/round0-baseline-3cae859.html'],
+    htmlArtifact: 'artifacts/round0-baseline-3cae859.html',
+    delta: '0 B (545,013 B)',
+    gate: 'Baseline',
+    selfCaught: [],
+    userCaught: [],
+    shot: null
+  },
+  {
+    round: 1,
+    badge: 'R1',
+    stageKey: 'r1',
+    time: '2026-12-06 00:24',
+    title: '需求拆解 + 昼夜状态机 + 骨骼改造 + 评测基准封装',
+    prompt: '还有一个任务：我需要这个机器人在一天中不同的时间段表现出不同的状态：白天大部分时间坐着读书，隔一段时间起来走动；晚上睡觉并且有zzz特效；早上清晨的时候起床伸个懒腰。中午小睡一会儿；你除了帮我实现这个3D效果，还需要帮我把这个包装成一个用于测试agent能力的可复用的任务，我以后需要用来测试别的agent/模型',
+    diag: '抽离零 Three.js 依赖的 robot-routine.ts（兼容 Node 原生单测与 sky-preview 时间注入）；改造 headGroup + 四肢 Pivot；程序化生成 64x64 Zzz 精灵；封装 BENCHMARK.md + run-eval.mjs。',
+    artifacts: ['src/3d/robot-routine.ts', 'src/3d/background.ts', 'tests/robot-routine.test.mjs', 'docs/agent-benchmarks/robot-circadian-3d/BENCHMARK.md', 'docs/agent-benchmarks/robot-circadian-3d/run-eval.mjs', 'artifacts/round1-initial-circadian.html'],
+    htmlArtifact: 'artifacts/round1-initial-circadian.html',
+    delta: '+12,167 B',
+    gate: '40 / 40',
+    selfCaught: [
+      '散步圆心 (26, 36) 距树干最小 13.48（<14），自查迁至 (38, 34)（净空 >16.2）。',
+      '修复评测脚本 /\\.(glb|gltf|fbx|obj)\\b/ 误匹配代码属性 `d.obj` 及 Windows `DEP0190` 警告。'
+    ],
+    userCaught: [],
+    shot: null
+  },
+  {
+    round: 2,
+    badge: 'R2',
+    stageKey: 'r1',
+    time: '2026-12-06 10:46',
+    title: '拉起本地开发服并巡检 4 种状态实时效果',
+    prompt: '直接帮我打开具体的效果，我蓝的动手的',
+    diag: '启动 npm run dev（http://localhost:4321/），驱动浏览器子代理依次检查 stretch / walk / nap / sleep。本轮可直接在上方舞台选 R1–R2 实操复现。',
+    artifacts: ['artifacts/round1-initial-circadian.html', 'screenshots/round2-sleep-initial-clipping.png'],
+    htmlArtifact: 'artifacts/round1-initial-circadian.html',
+    delta: '+12,167 B',
+    gate: '0 报错',
+    selfCaught: ['浏览器巡检后复盘图片发现了斜靠树干穿模、脚压地上书与 Zzz 位置偏低等问题。'],
+    userCaught: [],
+    shot: 'screenshots/round2-sleep-initial-clipping.png',
+    shotCap: 'Round 2 伴随截图（可点击点“在上方舞台运行”在真实 3D 里旋转查看）'
+  },
+  {
+    round: 3,
+    badge: 'R3',
+    stageKey: 'r3',
+    time: '2026-12-06 10:56',
+    title: '全场景防穿模重排 + 严格夜间睡觉时段与夜空天光联动',
+    prompt: '你这书和机器人不少地方穿模了！ 还有夜晚躺下睡觉，得确保是夜间才触发',
+    diag: '夜间睡觉严格限定 22:00–05:15；新增 getEffectiveHour 同步 3D 天空亮度；怀里书挪到大腿上方 (0,-3.2,15.0)，地上书挪到树左前方 (2, 18)，平躺睡觉挪到树右前方 (50, 26)，Zzz 绑定头顶世界坐标。',
+    artifacts: ['src/3d/robot-routine.ts', 'src/3d/background.ts', 'tests/robot-routine.test.mjs', 'artifacts/round3-nocut-open-eyes.html'],
+    htmlArtifact: 'artifacts/round3-nocut-open-eyes.html',
+    delta: '+12,269 B',
+    gate: '40 / 40',
+    selfCaught: [
+      '单测抓到地上书 (8, 22) 距散步轨道 10.90（<11），迁至 (2, 18)（净空 >17）。',
+      '审图发现瞳孔 z=10.54 穿透 z=10.26 眼皮，先行把眼皮 z 缩放升至 0.78。'
+    ],
+    userCaught: [
+      '书与身体/腿/树干多处穿模。',
+      '夜晚躺睡必须仅在真夜间触发且天光一致。'
+    ],
+    shot: 'screenshots/round3-sleep-night-open-eyes.png',
+    shotCap: 'Round 3 伴随截图：穿模消除但闭眼处仍露瞳孔'
+  },
+  {
+    round: 4,
+    badge: 'R4',
+    stageKey: 'r4',
+    time: '2026-12-06 11:00',
+    title: '彻底修复闭眼睡觉深度遮挡与表情细节',
+    prompt: '睡觉的时候，眼睛别睁着啊，太诡异了！！',
+    diag: '在 eyesClosed=true（sleep/nap）时直接隐藏眼白与瞳孔 Mesh，并在眼皮正前方 (z=10.65) 绘制深褐色安详闭眼弯线（closedEyeLines），360° 旋转视角都不会再露睁眼瞳孔。',
+    artifacts: ['src/3d/background.ts', 'artifacts/round4-closed-eyes.html'],
+    htmlArtifact: 'artifacts/round4-closed-eyes.html',
+    delta: '+12,538 B',
+    gate: '40 / 40',
+    selfCaught: [],
+    userCaught: ['睡着时仍可见黑瞳孔盯着镜头，太诡异。'],
+    shot: 'screenshots/round4-sleep-closed-eyes.png',
+    shotCap: 'Round 4 伴随截图：闭眼线安详自然，零瞳孔露白'
+  },
+  {
+    round: 5,
+    badge: 'R5',
+    stageKey: 'r5',
+    time: '2026-12-06 11:06',
+    title: '追加 ?robot-preview=1 零首页负担交互式全状态总览栏',
+    prompt: '给我来个全部的预览',
+    diag: '挂载底部毛玻璃控制栏（五态切换按钮 + 实时模式 + 00:00–23:59 时间滑块，阻断指针穿透相机），单文件产物默认亮出即可直接把玩；最终产物较基线 3cae859 仅增 +14,471 B。',
+    artifacts: ['src/3d/background.ts', 'artifacts/round5-final-hud.html'],
+    htmlArtifact: 'artifacts/round5-final-hud.html',
+    delta: '+14,471 B',
+    gate: '40 / 40',
+    selfCaught: [],
+    userCaught: ['需要在一页内直观总览切换所有昼夜状态与全天光影变化。'],
+    shot: 'screenshots/round5-all-preview-hud.png',
+    shotCap: 'Round 5 伴随截图：底部五态控制栏 + 24h 滑块总览'
+  }
+];
+
+let activeStage = 'r5';
+let activeState = 'sleep';
+
+const stageTabsEl = document.getElementById('stageTabs');
+const stageStatesEl = document.getElementById('stageStates');
+const stageFrame = document.getElementById('stageFrame');
+const stageDescEl = document.getElementById('stageDesc');
+const stageFileEl = document.getElementById('stageFile');
+const stageExtLink = document.getElementById('stageExtLink');
+
+function renderStage() {
+  const spec = STAGE_VERSIONS.find(v => v.key === activeStage) || STAGE_VERSIONS[STAGE_VERSIONS.length - 1];
+  stageTabsEl.innerHTML = STAGE_VERSIONS.map(v =>
+    `<button class="stage-btn ${v.key === spec.key ? 'active' : ''}" data-stage="${v.key}">${v.label}</button>`
+  ).join('');
+  stageTabsEl.querySelectorAll('[data-stage]').forEach(btn => {
+    btn.onclick = () => {
+      activeStage = btn.getAttribute('data-stage');
+      const next = STAGE_VERSIONS.find(v => v.key === activeStage);
+      activeState = next ? next.defaultState : '';
+      renderStage();
+    };
+  });
+
+  if (spec.supportsState) {
+    stageStatesEl.innerHTML = QUICK_STATES.map(s =>
+      `<button class="stage-btn state-pill ${s.id === activeState ? 'active' : ''}" data-qstate="${s.id}">${s.label}</button>`
+    ).join('');
+    stageStatesEl.querySelectorAll('[data-qstate]').forEach(btn => {
+      btn.onclick = () => {
+        activeState = btn.getAttribute('data-qstate');
+        renderStage();
+      };
+    });
+  } else {
+    stageStatesEl.innerHTML = '<span style="font-size:12px;color:#7a6857;">基线版（固定静坐读书）</span>';
+  }
+
+  const query = spec.supportsState && activeState ? `?robot-state=${activeState}` : '';
+  const url = `${spec.file}${query}`;
+  stageFrame.src = url;
+  stageExtLink.href = url;
+  stageDescEl.textContent = spec.desc;
+  stageFileEl.textContent = url;
+}
+
+const timeline = document.getElementById('timeline');
+function renderTimeline(filter) {
+  const list = ROUNDS.filter(r => {
+    if (filter === 'user') return r.userCaught.length > 0;
+    if (filter === 'self') return r.selfCaught.length > 0;
+    return true;
+  });
+  timeline.innerHTML = list.map(r => `
+    <article class="round-card">
+      <div class="round-head">
+        <div class="round-badge"><span class="round-num">${r.badge}</span>${r.title}</div>
+        <div class="round-meta">
+          <span>${r.time}</span>
+          <span class="pill">three-bg ${r.delta}</span>
+          <span class="pill ok">${r.gate}</span>
+        </div>
+      </div>
+      <div class="prompt-box">
+        <div class="prompt-label">${r.round === 0 ? 'Baseline Snapshot' : 'User Request / Feedback'}</div>
+        ${r.prompt}
+      </div>
+      <div class="cols" style="${r.shot ? '' : 'grid-template-columns:1fr'}">
+        <div>
+          <p class="diag"><strong>实施摘要：</strong>${r.diag}</p>
+          <div class="actions-bar">
+            <button class="play-btn" data-load-stage="${r.stageKey}">▶ 在上方 3D 舞台运行此轮产物</button>
+            <a class="open-ext" href="${r.htmlArtifact}${r.round >= 1 && r.round <= 4 ? '?robot-state=sleep' : ''}" target="_blank">↗ 独立打开真实 3D HTML</a>
+          </div>
+          <div class="artifacts">${r.artifacts.map(f => `<span class="file-chip">${f}</span>`).join('')}</div>
+          ${r.selfCaught.length ? `<div class="callout self"><strong>Agent 自查拦截 (${r.selfCaught.length})</strong><ul>${r.selfCaught.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''}
+          ${r.userCaught.length ? `<div class="callout user"><strong>用户视觉验收纠偏 (${r.userCaught.length})</strong><ul>${r.userCaught.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''}
+        </div>
+        ${r.shot ? `<figure class="round-shot"><img src="${r.shot}" alt="${r.badge}" data-zoom="${r.shot}" /><figcaption>${r.shotCap}</figcaption></figure>` : ''}
+      </div>
+    </article>
+  `).join('');
+
+  timeline.querySelectorAll('[data-load-stage]').forEach(btn => {
+    btn.onclick = () => {
+      activeStage = btn.getAttribute('data-load-stage');
+      const spec = STAGE_VERSIONS.find(v => v.key === activeStage);
+      activeState = spec ? spec.defaultState : '';
+      renderStage();
+      document.getElementById('stageAnchor').scrollIntoView({ behavior: 'smooth' });
+    };
+  });
+  timeline.querySelectorAll('[data-zoom]').forEach(el => {
+    el.onclick = () => { lbImg.src = el.getAttribute('data-zoom'); lb.classList.add('open'); };
+  });
+}
+
+const lb = document.getElementById('lightbox');
+const lbImg = document.getElementById('lbImg');
+document.getElementById('lbClose').onclick = () => lb.classList.remove('open');
+lb.onclick = (e) => { if (e.target === lb) lb.classList.remove('open'); };
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTimeline(btn.getAttribute('data-filter'));
+  };
+});
+
+renderStage();
+renderTimeline('all');
+</script>
+</body>
+</html>
